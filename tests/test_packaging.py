@@ -42,6 +42,10 @@ def _body(name: str) -> str:
 def test_scripts_exist_and_are_executable(script):
     path = SCRIPTS / script
     assert path.is_file(), f"{script} がありません"
+    if sys.platform == "win32":
+        # NTFS に実行ビットは無い。**Windows では在りかだけ見る。**
+        # この 4 本は macOS でしか使わないので、見張るのは macOS と CI（ubuntu）で足りる。
+        return
     assert path.stat().st_mode & 0o111, f"{script} に実行ビットがありません"
 
 
