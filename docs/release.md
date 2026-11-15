@@ -8,8 +8,9 @@
 **ソースは 2026-09-21 に公開しました。**
 `.dmg` はまだ GitHub Release に出していません
 （`./scripts/release.zsh --publish` が最後の一手）。
-`packaging/windows/` にはアイコンの 5 枚だけが入っています
-（`AppxManifest.xml.in` などはまだ）。
+**Windows は MSIX に包めるところまで来ました**（`scripts/package-msix.ps1`）。
+**出すには Partner Center で Local OCR の名前を取る必要があります**
+（Identity は発行された値でないとストアが受理しません）。
 
 雛形は **archival-packager**（https://github.com/nakamura196/archival-packager ）。
 **同じ Flet 0.86.2 の構成で、Apple の公証と
@@ -373,17 +374,39 @@ CI を先に書くと、スクリプトの当たりと workflow の当たりが�
         79MB を取得 → 縦書き 3 行の画像を読ませて 3 行 29 文字、0.7 秒（準備 5 秒）。
         行の切り出しも並び順も合っていた。設定画面の機種判定も効いている
         （Apple Vision が「この機械では使えません（macOS 用）」になる）
-      - **同梱した llama-server はまだ動かしていない。** NDL の経路は
-        onnxruntime で、llama-server を通るのは PaddleOCR-VL だけ。
-        `bundled.py` は `sys.executable` の隣の `bin\` を見るので、
-        **梱包した形でその解決が効くかは 1.7GB を取って 1 枚読ませるまで分からない**。
-        macOS 側は「梱包は通るが中身が動かない」を実際に踏んでいる。**ここが残りの本丸**
+      - **同梱した llama-server も動いた（2026-09-21）。** PaddleOCR-VL で
+        同じ画像を読ませて 1 行 27 文字、28.7 秒（準備 12 秒）。**起動したのは
+        `build\windows\bin\llama-server.exe`**（`Win32_Process` の
+        `ExecutablePath` で確かめた）。`bundled.py` の
+        「`sys.executable` の隣の `bin\`」が梱包後も効いている。
+        窓を閉じると llama-server も落ちる（残らない）
       - 梱包（MSIX）はこれから。下の 3 つが残り
 - [ ] **GitHub Actions のビルド workflow を書く**（いまは ci / audit /
       dependabot の 3 本だけ）。Windows ランナーで
       `build.ps1` → MSIX。**手で 1 本通してから**
       - **Actions は SHA で固定する**（可変タグは乗っ取られた瞬間に流れ込む）
-- [ ] **`packaging/windows/AppxManifest.xml.in`** と `Assets/` を持ってくる
+      - **無料枠の心配は要らない。** `nakamura196/local-ocr` は公開リポジトリで、
+        公開リポジトリの標準ランナー（`windows-latest` を含む）は無料枠を
+        消費しない。消費するのは非公開リポジトリと大型ランナー
+      - ランナー側でも **VS Build Tools の C++ と開発者モード**が要る
+        （下の「ビルド機に要るもの」）。GitHub の windows ランナーは
+        どちらも満たしているが、前提として書いておく
+- [x] **`packaging/windows/AppxManifest.xml.in` と `scripts/package-msix.ps1`
+      を書いた（2026-09-21）。** `build\windows\` を MakeAppx で包む。
+      `-Test` で仮の Identity の MSIX が出来ることまで確かめた
+      （`dist\LocalOCR-test.msix`、108MB、3001 ファイル）
+      - **Identity は Partner Center が発行した値でなければならない。**
+        archival-packager は取得済みなので雛形に直書きしてあるが、Local OCR は
+        まだ名前を取っていない。取ったら `MSIX_IDENTITY_NAME` /
+        `MSIX_PUBLISHER` に入れて `-Test` 無しで包む
+      - **`-Test` で出る MSIX は提出できない。** 形と MakeAppx の通りを見るだけ
+- [ ] **Partner Center で Local OCR の名前を取る。** ここが MSIX の Identity になる。
+      **これを取るまで提出用の MSIX は作れない**
+      - **作るのは Windows、出すのはどこからでもよい。** MakeAppx は Windows の
+        道具なので `.msix` は Windows 機（か windows ランナー）でしか作れないが、
+        Partner Center への提出は画面でも申請 API でも mac からできる。
+        **mac に渡すものは `.msix` 1 つ**。`build\windows\` の一式は
+        そのままでは提出できない（GitHub Release に zip で配るぶんには足りる）
 - [ ] **Microsoft ストアの規約を、申請前に読み直す。**
       llama-server を同梱にすれば大きな問題は無いはずだが、
       「アプリが外からコードを取ってきて動かすこと」の扱いは変わる。

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MSIX（Microsoft ストアが扱う配布形式）のマニフェストの雛形。
+  雛形は archival-packager の同名ファイル。**Identity の扱いだけが違う。**
+
+  @EXE@ / @VERSION@ / @IDENTITY_NAME@ / @PUBLISHER@ は
+  scripts/package-msix.ps1 が実際の値に置き換える。
+
+  **Identity の Name と Publisher は Partner Center が発行する値でなければ
+  ならない。** Local OCR はまだ Partner Center で名前を取っていないので、
+  ここには書けない（archival-packager は取得済みなので直に書いてある）。
+  取ったら「Product identity」ページの Package/Identity/Name と
+  Package/Identity/Publisher を、環境変数 MSIX_IDENTITY_NAME /
+  MSIX_PUBLISHER に入れて梱包する。1 文字でも違うとストアが受理しない。
+
+  runFullTrust は Win32 アプリを MSIX に包むときの標準的な指定。
+  **同梱した llama-server を子プロセスとして起動するために要る。**
+  ストア提出時は制限付き機能として申告する（デスクトップアプリでは通例認められる）。
+-->
+<Package
+    xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+    xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+    xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+    IgnorableNamespaces="uap rescap">
+
+  <Identity
+      Name="@IDENTITY_NAME@"
+      Publisher="@PUBLISHER@"
+      Version="@VERSION@"
+      ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>Local OCR</DisplayName>
+    <PublisherDisplayName>Satoru Nakamura</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <!--
+    **ここに書いた言語は「その言語で使える」という申告になる**（ストアの規約 10.7）。
+    掲載情報は、宣言した言語にしか置けない。画面は日本語と英語の両方を持っている
+    （src/local_ocr/ui/i18n.py）ので両方を宣言する。
+    初回の画面の言語は OS の設定に従い、どちらでもない環境では英語を出す。
+  -->
+  <Resources>
+    <Resource Language="ja-JP" />
+    <Resource Language="en-US" />
+  </Resources>
+
+  <Applications>
+    <Application Id="LocalOCR" Executable="@EXE@" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+          DisplayName="Local OCR"
+          Description="画像の文字を、このパソコンの中で読みます。"
+          BackgroundColor="transparent"
+          Square150x150Logo="Assets\Square150x150Logo.png"
+          Square44x44Logo="Assets\Square44x44Logo.png">
+        <!-- Square310x310Logo を書くなら Wide310x150Logo も要る（MakeAppx が弾く）。 -->
+        <uap:DefaultTile
+            Square310x310Logo="Assets\Square310x310Logo.png"
+            Wide310x150Logo="Assets\Wide310x150Logo.png" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <!-- モデル (.gguf) の取得と IIIF の読み込みに要る。 -->
+    <Capability Name="internetClient" />
+    <!-- 同梱した llama-server を子プロセスとして起動するために要る。 -->
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>
