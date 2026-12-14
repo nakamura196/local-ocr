@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING
 import flet as ft
 from PIL import Image
 
-from ..core import agree, export, fetch, prefs, reading
+from ..core import agree, export, fetch, formats, prefs, reading, tei
 from ..core.reading import Region
 from ..engines import Result
 from . import status, theme
@@ -221,6 +221,21 @@ class WorkView:
                     icon=ft.Icons.CODE,
                     on_click=lambda _: self.save("tei"),
                 ),
+                ft.PopupMenuItem(
+                    content=t("work.save.json"),
+                    icon=ft.Icons.DATA_OBJECT,
+                    on_click=lambda _: self.save("json"),
+                ),
+                ft.PopupMenuItem(
+                    content=t("work.save.ndl_xml"),
+                    icon=ft.Icons.CODE,
+                    on_click=lambda _: self.save("ndl_xml"),
+                ),
+                ft.PopupMenuItem(
+                    content=t("work.save.viz"),
+                    icon=ft.Icons.IMAGE_OUTLINED,
+                    on_click=lambda _: self.save("viz"),
+                ),
             ]
         return [
             ft.PopupMenuItem(
@@ -242,6 +257,31 @@ class WorkView:
                 content=t("work.save.tei.all"),
                 icon=ft.Icons.CODE,
                 on_click=lambda _: self.save("tei", "all"),
+            ),
+            ft.PopupMenuItem(
+                content=t("work.save.json.page"),
+                icon=ft.Icons.DATA_OBJECT,
+                on_click=lambda _: self.save("json", "page"),
+            ),
+            ft.PopupMenuItem(
+                content=t("work.save.json.all"),
+                icon=ft.Icons.DATA_OBJECT,
+                on_click=lambda _: self.save("json", "all"),
+            ),
+            ft.PopupMenuItem(
+                content=t("work.save.ndl_xml.page"),
+                icon=ft.Icons.CODE,
+                on_click=lambda _: self.save("ndl_xml", "page"),
+            ),
+            ft.PopupMenuItem(
+                content=t("work.save.ndl_xml.all"),
+                icon=ft.Icons.CODE,
+                on_click=lambda _: self.save("ndl_xml", "all"),
+            ),
+            ft.PopupMenuItem(
+                content=t("work.save.viz.page"),
+                icon=ft.Icons.IMAGE_OUTLINED,
+                on_click=lambda _: self.save("viz", "page"),
             ),
         ]
 
@@ -850,7 +890,7 @@ class WorkView:
     # 「これを使う」で選んだものが保存される。コピーと同じ決まりにしてある。
 
     def save(self, kind: str, scope: str = "page") -> None:
-        """`kind` は "text"(.txt) か "tei"(.xml)、`scope` は "page" か "all"。
+        """`kind` は "text" / "tei" / "json" / "ndl_xml" / "viz"、`scope` は "page" か "all"。
 
         **書き出すのは読み終えたページだけ。** まだ読んでいないページを
         空のまま並べると、「読んだが何も無かった」ページと見分けが付かない。
@@ -867,9 +907,11 @@ class WorkView:
             self.strip.plain(empty_note)
             self.page.update()
             return
-        if kind == "tei":
-            # TEI は行の枠を版面の座標で書くので、版面の寸法が要る。
+        if kind in ("tei", "json", "ndl_xml", "viz"):
+            # 版面の座標や画像そのものを使う形式は、版面の寸法が要る。
             jobs = [job for job in jobs if job.width and job.height]
+            if kind == "viz":
+                jobs = [job for job in jobs if job.image is not None or (job.path and job.path.is_file())]
             if not jobs:
                 self.strip.show(
                     status.failed(t("work.save.no_image"), t("work.save.no_image.detail"))
@@ -879,21 +921,29 @@ class WorkView:
         self.page.run_task(self._save_async, kind, jobs)
 
     async def _save_async(self, kind: str, jobs: list[Job]) -> None:
-        suffix = export.TEI_SUFFIX if kind == "tei" else export.TEXT_SUFFIX
+        suffixes = {
+            "text": export.TEXT_SUFFIX,
+            "tei": export.TEI_SUFFIX,
+            "json": export.JSON_SUFFIX,
+            "ndl_xml": export.NDL_XML_SUFFIX,
+            "viz": export.VIZ_SUFFIX,
+        }
+        suffix = suffixes[kind]
         doc = self.doc
         if len(jobs) > 1 and doc is not None:
             stem = doc.title or "ocr"
         else:
             stem = jobs[0].path.stem if jobs[0].path else (jobs[0].source or "ocr")
+        prefix = "viz_" if kind == "viz" else ""
         chosen = await self.ctx.picker.save_file(
             dialog_title=t(f"save.dialog.{kind}"),
-            file_name=_safe_name(stem) + suffix,
+            file_name=prefix + _safe_name(stem) + suffix,
             initial_directory=export.last_dir(),
         )
         if not chosen:
             return
         dest = Path(chosen)
-        if dest.suffix.lower() != suffix:
+        if dest.suffix.lower() != suffix and not (kind == "viz" and dest.suffix.lower() in {".jpg", ".jpeg"}):
             # 拡張子を選ばずに閉じられることがある。こちらで揃える。
             dest = dest.with_suffix(suffix)
         try:
@@ -915,17 +965,45 @@ class WorkView:
             export.write_text(dest, "\n\n".join(job.text.rstrip("\n") for job in jobs))
             return self._saved_note(dest, len(jobs), None)
 
+        if kind == "viz":
+            job = jobs[0]
+            if job.image is not None:
+                viz_img = formats.draw_viz(job.image, job.lines)
+            elif job.path is not None:
+                with Image.open(job.path) as raw:
+                    viz_img = formats.draw_viz(raw, job.lines)
+            else:
+                raise ValueError("画像がありません")
+            export.write_viz(dest, viz_img)
+            return self._saved_note(dest, 1, None)
+
+        if kind in ("json", "ndl_xml"):
+            pages = [
+                tei.Page(
+                    lines=job.lines,
+                    width=job.width,
+                    height=job.height,
+                    image_url=job.url or (job.path.name if job.path else job.source),
+                )
+                for job in jobs
+            ]
+            if kind == "json":
+                export.write_json(dest, formats.build_json(pages))
+            else:
+                export.write_ndl_xml(dest, formats.build_ndl_xml(pages))
+            return self._saved_note(dest, len(jobs), None)
+
         beside = None
-        pages: list[tuple[Job, str]] = []
+        pages_with_url: list[tuple[Job, str]] = []
         for job in jobs:
             url, made = self._graphic(dest, job, many)
             beside = beside or made
-            pages.append((job, url))
+            pages_with_url.append((job, url))
         doc = self.doc
         export.write_tei(
             dest,
             self.state.tei(
-                pages,
+                pages_with_url,
                 title=doc.title if doc and doc.many else "",
                 origin=doc.origin if doc else "",
             ),
