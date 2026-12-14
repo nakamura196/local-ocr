@@ -47,6 +47,7 @@ _STRINGS: dict[str, tuple[str, str]] = {
     "work.save.tei": ("TEI/XML（.xml）", "TEI/XML (.xml)"),
     "work.save.json": ("JSON（.json）", "JSON (.json)"),
     "work.save.ndl_xml": ("NDL XML（.xml）", "NDL XML (.xml)"),
+    "work.save.pdf": ("透明テキスト付き PDF（.pdf）", "Searchable PDF (.pdf)"),
     "work.save.viz": ("可視化画像（.png）", "Visualized image (.png)"),
     "work.save.text.page": ("テキスト（このページ）", "Text — this page"),
     "work.save.text.all": ("テキスト（すべてのページ）", "Text — all pages"),
@@ -56,6 +57,8 @@ _STRINGS: dict[str, tuple[str, str]] = {
     "work.save.json.all": ("JSON（すべてのページ）", "JSON — all pages"),
     "work.save.ndl_xml.page": ("NDL XML（このページ）", "NDL XML — this page"),
     "work.save.ndl_xml.all": ("NDL XML（すべてのページ）", "NDL XML — all pages"),
+    "work.save.pdf.page": ("透明テキスト付き PDF（このページ）", "Searchable PDF — this page"),
+    "work.save.pdf.all": ("透明テキスト付き PDF（すべてのページ）", "Searchable PDF — all pages"),
     "work.save.viz.page": ("可視化画像（このページ）", "Visualized image — this page"),
     "work.save.empty": ("保存できる文字がまだありません", "There is no text to save yet"),
     "work.save.none_read": (
@@ -83,6 +86,7 @@ _STRINGS: dict[str, tuple[str, str]] = {
     "save.dialog.tei": ("TEI/XML の保存先を選びます", "Where to save the TEI/XML"),
     "save.dialog.json": ("JSON の保存先を選びます", "Where to save the JSON"),
     "save.dialog.ndl_xml": ("NDL XML の保存先を選びます", "Where to save the NDL XML"),
+    "save.dialog.pdf": ("透明テキスト付き PDF の保存先を選びます", "Where to save the searchable PDF"),
     "save.dialog.viz": ("可視化画像の保存先を選びます", "Where to save the visualized image"),
     "work.lines": ("読んだ行", "Lines"),
     "work.lines.count": ("{count} 行", "{count} lines"),
@@ -398,8 +402,16 @@ _STRINGS: dict[str, tuple[str, str]] = {
         "Which engine to use (--list-engines lists them)",
     ),
     "cli.help.format": (
-        "出し方。text / tei / json / ndl-xml。",
-        "Output format: text, tei, json, or ndl-xml.",
+        "出し方。text / tei / json / ndl-xml / pdf（透明テキスト付き PDF）。",
+        "Output format: text, tei, json, ndl-xml, or pdf (searchable PDF).",
+    ),
+    "cli.help.pdf_visible": (
+        "PDF に青い文字を重ねて確認用に書き出す。",
+        "Draw visible blue text over the PDF for verification.",
+    ),
+    "cli.pdf_needs_out": (
+        "--format pdf では --out で保存先のファイル名を指定してください。",
+        "--format pdf requires --out PATH.",
     ),
     "cli.help.mode": (
         "読み方。PaddleOCR-VL は text(文字だけ・既定)か lines(行の位置も付ける)、NDL は layout(既定)か line(1 行として読む)。",

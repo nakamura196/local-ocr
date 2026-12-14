@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING
 import flet as ft
 from PIL import Image
 
-from ..core import agree, export, fetch, formats, prefs, reading, tei
+from ..core import agree, export, fetch, formats, pdf_output, prefs, reading, source, tei
 from ..core.reading import Region
 from ..engines import Result
 from . import status, theme
@@ -232,6 +232,11 @@ class WorkView:
                     on_click=lambda _: self.save("ndl_xml"),
                 ),
                 ft.PopupMenuItem(
+                    content=t("work.save.pdf"),
+                    icon=ft.Icons.PICTURE_AS_PDF_OUTLINED,
+                    on_click=lambda _: self.save("pdf"),
+                ),
+                ft.PopupMenuItem(
                     content=t("work.save.viz"),
                     icon=ft.Icons.IMAGE_OUTLINED,
                     on_click=lambda _: self.save("viz"),
@@ -277,6 +282,16 @@ class WorkView:
                 content=t("work.save.ndl_xml.all"),
                 icon=ft.Icons.CODE,
                 on_click=lambda _: self.save("ndl_xml", "all"),
+            ),
+            ft.PopupMenuItem(
+                content=t("work.save.pdf.page"),
+                icon=ft.Icons.PICTURE_AS_PDF_OUTLINED,
+                on_click=lambda _: self.save("pdf", "page"),
+            ),
+            ft.PopupMenuItem(
+                content=t("work.save.pdf.all"),
+                icon=ft.Icons.PICTURE_AS_PDF_OUTLINED,
+                on_click=lambda _: self.save("pdf", "all"),
             ),
             ft.PopupMenuItem(
                 content=t("work.save.viz.page"),
@@ -907,7 +922,7 @@ class WorkView:
             self.strip.plain(empty_note)
             self.page.update()
             return
-        if kind in ("tei", "json", "ndl_xml", "viz"):
+        if kind in ("tei", "json", "ndl_xml", "pdf", "viz"):
             # 版面の座標や画像そのものを使う形式は、版面の寸法が要る。
             jobs = [job for job in jobs if job.width and job.height]
             if kind == "viz":
@@ -926,6 +941,7 @@ class WorkView:
             "tei": export.TEI_SUFFIX,
             "json": export.JSON_SUFFIX,
             "ndl_xml": export.NDL_XML_SUFFIX,
+            "pdf": pdf_output.PDF_SUFFIX,
             "viz": export.VIZ_SUFFIX,
         }
         suffix = suffixes[kind]
@@ -965,15 +981,35 @@ class WorkView:
             export.write_text(dest, "\n\n".join(job.text.rstrip("\n") for job in jobs))
             return self._saved_note(dest, len(jobs), None)
 
+        if kind == "pdf":
+            opened: list[Image.Image] = []
+            pdf_pages: list[pdf_output.PdfPage] = []
+            try:
+                for job in jobs:
+                    if job.image is not None:
+                        img = job.image
+                    else:
+                        img = source.open_image(
+                            source.Item(job.source, job.path, job.url, job.page_index)
+                        )
+                        opened.append(img)
+                    pdf_pages.append(pdf_output.PdfPage(image=img, lines=job.lines))
+                pdf_output.write_searchable_pdf(dest, pdf_pages)
+            finally:
+                for img in opened:
+                    img.close()
+            return self._saved_note(dest, len(jobs), None)
+
         if kind == "viz":
             job = jobs[0]
             if job.image is not None:
                 viz_img = formats.draw_viz(job.image, job.lines)
-            elif job.path is not None:
-                with Image.open(job.path) as raw:
-                    viz_img = formats.draw_viz(raw, job.lines)
             else:
-                raise ValueError("画像がありません")
+                raw = source.open_image(source.Item(job.source, job.path, job.url, job.page_index))
+                try:
+                    viz_img = formats.draw_viz(raw, job.lines)
+                finally:
+                    raw.close()
             export.write_viz(dest, viz_img)
             return self._saved_note(dest, 1, None)
 

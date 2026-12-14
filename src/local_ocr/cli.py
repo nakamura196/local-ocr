@@ -17,7 +17,7 @@ import sys
 import time
 from pathlib import Path
 
-from .core import export, fetch, formats, iiif, reading, source, tei
+from .core import export, fetch, formats, iiif, pdf_output, reading, source, tei
 from .engines import Engine, Line, all_engines, runs_here
 from .ui.i18n import current, engine_label, t
 
@@ -50,15 +50,34 @@ def main(argv: list[str] | None = None) -> int:
         return _fail(t("cli.bad_option", modes=", ".join(reading.modes(engine)) or "-"))
 
     out = Path(args.out) if args.out else None
+    if args.format == "pdf" and out is None:
+        return _fail(t("cli.pdf_needs_out"))
     viz = Path(args.viz) if args.viz else None
     try:
-        pages, texts = _read(
-            engine, bundle.items, out, quiet=args.quiet, mode=mode, region=region, viz=viz
+        pages, texts, pdf_pages = _read(
+            engine,
+            bundle.items,
+            out,
+            quiet=args.quiet,
+            mode=mode,
+            region=region,
+            viz=viz,
+            keep_images=args.format == "pdf",
         )
     finally:
         engine.shutdown()
     if not pages:
         return 1
+
+    if args.format == "pdf":
+        assert out is not None
+        try:
+            pdf_output.write_searchable_pdf(out, pdf_pages, visible_text=args.pdf_visible)
+        finally:
+            for p in pdf_pages:
+                p.image.close()
+        _say(t("cli.wrote", name=out.name, pages=len(pages)), args.quiet)
+        return 0
 
     if args.format == "tei":
         body = tei.build(pages, _meta(args, bundle, engine))
@@ -94,7 +113,8 @@ def _read(
     mode: str = "",
     region: reading.Region | None = None,
     viz: Path | None = None,
-) -> tuple[list[tei.Page], list[str]]:
+    keep_images: bool = False,
+) -> tuple[list[tei.Page], list[str], list[pdf_output.PdfPage]]:
     """1 ページずつ読む。1 ページこけても残りは読む(戻り値には入れない)。"""
 
     def on_progress(label: str, ratio: float | None) -> None:
@@ -106,6 +126,7 @@ def _read(
 
     pages: list[tei.Page] = []
     texts: list[str] = []
+    pdf_pages: list[pdf_output.PdfPage] = []
     single = len(items) == 1
     for idx, item in enumerate(items, start=1):
         try:
@@ -118,6 +139,8 @@ def _read(
                 if viz is not None:
                     viz_dest = _viz_dest(viz, item, idx, single)
                     export.write_viz(viz_dest, formats.draw_viz(img, lines))
+                if keep_images:
+                    pdf_pages.append(pdf_output.PdfPage(image=img.copy(), lines=lines))
             finally:
                 img.close()
         except Exception as exc:  # noqa: BLE001 - 1 ページこけても残りは読む
@@ -142,7 +165,7 @@ def _read(
             ),
             quiet,
         )
-    return pages, texts
+    return pages, texts, pdf_pages
 
 
 def _viz_dest(viz: Path, item: source.Item, index: int, single: bool) -> Path:
@@ -173,10 +196,14 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("paths", nargs="*", metavar="PATH", help=t("cli.help.paths"))
     p.add_argument("--engine", metavar="ID", default="", help=t("cli.help.engine"))
     p.add_argument(
-        "--format", choices=("text", "tei", "json", "ndl-xml"), default="text", help=t("cli.help.format")
+        "--format",
+        choices=("text", "tei", "json", "ndl-xml", "pdf"),
+        default="text",
+        help=t("cli.help.format"),
     )
     p.add_argument("--out", metavar="PATH", default="", help=t("cli.help.out"))
     p.add_argument("--viz", metavar="PATH", default="", help=t("cli.help.viz"))
+    p.add_argument("--pdf-visible", action="store_true", help=t("cli.help.pdf_visible"))
     p.add_argument("--title", metavar="TEXT", default="", help=t("cli.help.title"))
     p.add_argument("--mode", metavar="MODE", default="", help=t("cli.help.mode"))
     p.add_argument("--region", metavar="X,Y,W,H", default="", help=t("cli.help.region"))

@@ -27,6 +27,9 @@ dependencies = [
     # PDF を直接開いてページ画像としてレンダリングするため（Apache-2.0 / BSD-3-Clause）。
     # 本家 ndlocr-lite と同じく、スレッド間でオブジェクトを共有せず 1 ページずつ開く。
     "pypdfium2>=4.30,<6",
+    # 透明テキスト付き PDF（検索可能 PDF）を書き出すため（BSD-3-Clause）。
+    # 本家 ndlocr-lite と同じく UnicodeCIDFont で縦書き・横書きを配置する。
+    "reportlab>=4.2,<5",
 ]
 
 # 端末から使う口。`uv run local-ocr ...` / 入れたあとは `local-ocr ...`。
