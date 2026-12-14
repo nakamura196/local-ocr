@@ -45,10 +45,18 @@ _STRINGS: dict[str, tuple[str, str]] = {
     "work.save": ("保存", "Save"),
     "work.save.text": ("テキスト（.txt）", "Text (.txt)"),
     "work.save.tei": ("TEI/XML（.xml）", "TEI/XML (.xml)"),
+    "work.save.json": ("JSON（.json）", "JSON (.json)"),
+    "work.save.ndl_xml": ("NDL XML（.xml）", "NDL XML (.xml)"),
+    "work.save.viz": ("可視化画像（.png）", "Visualized image (.png)"),
     "work.save.text.page": ("テキスト（このページ）", "Text — this page"),
     "work.save.text.all": ("テキスト（すべてのページ）", "Text — all pages"),
     "work.save.tei.page": ("TEI/XML（このページ）", "TEI/XML — this page"),
     "work.save.tei.all": ("TEI/XML（すべてのページ）", "TEI/XML — all pages"),
+    "work.save.json.page": ("JSON（このページ）", "JSON — this page"),
+    "work.save.json.all": ("JSON（すべてのページ）", "JSON — all pages"),
+    "work.save.ndl_xml.page": ("NDL XML（このページ）", "NDL XML — this page"),
+    "work.save.ndl_xml.all": ("NDL XML（すべてのページ）", "NDL XML — all pages"),
+    "work.save.viz.page": ("可視化画像（このページ）", "Visualized image — this page"),
     "work.save.empty": ("保存できる文字がまだありません", "There is no text to save yet"),
     "work.save.none_read": (
         "まだ読み終えたページがありません。「すべて読む」を押してください。",
@@ -73,6 +81,9 @@ _STRINGS: dict[str, tuple[str, str]] = {
     ),
     "save.dialog.text": ("テキストの保存先を選びます", "Where to save the text"),
     "save.dialog.tei": ("TEI/XML の保存先を選びます", "Where to save the TEI/XML"),
+    "save.dialog.json": ("JSON の保存先を選びます", "Where to save the JSON"),
+    "save.dialog.ndl_xml": ("NDL XML の保存先を選びます", "Where to save the NDL XML"),
+    "save.dialog.viz": ("可視化画像の保存先を選びます", "Where to save the visualized image"),
     "work.lines": ("読んだ行", "Lines"),
     "work.lines.count": ("{count} 行", "{count} lines"),
     "work.view.lines": ("行ごと", "By line"),
@@ -386,7 +397,10 @@ _STRINGS: dict[str, tuple[str, str]] = {
         "読む道具の id（--list-engines で一覧が出ます）",
         "Which engine to use (--list-engines lists them)",
     ),
-    "cli.help.format": ("出し方。text か tei。", "Output format: text or tei."),
+    "cli.help.format": (
+        "出し方。text / tei / json / ndl-xml。",
+        "Output format: text, tei, json, or ndl-xml.",
+    ),
     "cli.help.mode": (
         "読み方。PaddleOCR-VL は text(文字だけ・既定)か lines(行の位置も付ける)、NDL は layout(既定)か line(1 行として読む)。",
         "How to read. PaddleOCR-VL: text (default) or lines (with line positions). NDL: layout (default) or line (read as one line).",
@@ -402,6 +416,10 @@ _STRINGS: dict[str, tuple[str, str]] = {
     "cli.help.out": (
         "書き出し先。省くと標準出力に出します。",
         "Where to write. Prints to standard output when omitted.",
+    ),
+    "cli.help.viz": (
+        "認識枠を重ねた可視化画像の書き出し先（1 枚ならファイルかフォルダ、複数枚ならフォルダ）。",
+        "Where to write visualized images with line boxes (file or folder for one image, folder for multiple).",
     ),
     "cli.help.title": (
         "TEI の題。省くとファイル名から作ります。",
