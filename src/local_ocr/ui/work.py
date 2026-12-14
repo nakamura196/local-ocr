@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING
 import flet as ft
 from PIL import Image
 
-from ..core import agree, export, fetch, prefs, reading
+from ..core import agree, export, fetch, pdf_output, prefs, reading, source
 from ..core.reading import Region
 from ..engines import Result
 from . import status, theme
@@ -221,6 +221,11 @@ class WorkView:
                     icon=ft.Icons.CODE,
                     on_click=lambda _: self.save("tei"),
                 ),
+                ft.PopupMenuItem(
+                    content=t("work.save.pdf"),
+                    icon=ft.Icons.PICTURE_AS_PDF_OUTLINED,
+                    on_click=lambda _: self.save("pdf"),
+                ),
             ]
         return [
             ft.PopupMenuItem(
@@ -242,6 +247,16 @@ class WorkView:
                 content=t("work.save.tei.all"),
                 icon=ft.Icons.CODE,
                 on_click=lambda _: self.save("tei", "all"),
+            ),
+            ft.PopupMenuItem(
+                content=t("work.save.pdf.page"),
+                icon=ft.Icons.PICTURE_AS_PDF_OUTLINED,
+                on_click=lambda _: self.save("pdf", "page"),
+            ),
+            ft.PopupMenuItem(
+                content=t("work.save.pdf.all"),
+                icon=ft.Icons.PICTURE_AS_PDF_OUTLINED,
+                on_click=lambda _: self.save("pdf", "all"),
             ),
         ]
 
@@ -867,8 +882,8 @@ class WorkView:
             self.strip.plain(empty_note)
             self.page.update()
             return
-        if kind == "tei":
-            # TEI は行の枠を版面の座標で書くので、版面の寸法が要る。
+        if kind in ("tei", "pdf"):
+            # TEI / 透明テキスト付き PDF は行の枠を版面の座標で書くので、版面の寸法が要る。
             jobs = [job for job in jobs if job.width and job.height]
             if not jobs:
                 self.strip.show(
@@ -879,7 +894,11 @@ class WorkView:
         self.page.run_task(self._save_async, kind, jobs)
 
     async def _save_async(self, kind: str, jobs: list[Job]) -> None:
-        suffix = export.TEI_SUFFIX if kind == "tei" else export.TEXT_SUFFIX
+        suffix = (
+            pdf_output.PDF_SUFFIX
+            if kind == "pdf"
+            else (export.TEI_SUFFIX if kind == "tei" else export.TEXT_SUFFIX)
+        )
         doc = self.doc
         if len(jobs) > 1 and doc is not None:
             stem = doc.title or "ocr"
@@ -913,6 +932,25 @@ class WorkView:
         if kind == "text":
             # ページの切れ目は空行 1 つ。端末から使ったときと同じ形にする。
             export.write_text(dest, "\n\n".join(job.text.rstrip("\n") for job in jobs))
+            return self._saved_note(dest, len(jobs), None)
+
+        if kind == "pdf":
+            opened: list[Image.Image] = []
+            pdf_pages: list[pdf_output.PdfPage] = []
+            try:
+                for job in jobs:
+                    if job.image is not None:
+                        img = job.image
+                    else:
+                        img = source.open_image(
+                            source.Item(job.source, job.path, job.url, job.page_index)
+                        )
+                        opened.append(img)
+                    pdf_pages.append(pdf_output.PdfPage(image=img, lines=job.lines))
+                pdf_output.write_searchable_pdf(dest, pdf_pages)
+            finally:
+                for img in opened:
+                    img.close()
             return self._saved_note(dest, len(jobs), None)
 
         beside = None

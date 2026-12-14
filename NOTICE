@@ -260,7 +260,7 @@ opencv-python-headless が新たに引き込む依存は無く（numpy は既に
     pillow
 
   BSD-3-Clause
-    httpcore / httpx / idna / oauthlib / protobuf
+    httpcore / httpx / idna / oauthlib / protobuf / reportlab
 
   BSD-2-Clause
     pygments

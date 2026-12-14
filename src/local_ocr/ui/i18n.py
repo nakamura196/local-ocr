@@ -45,10 +45,13 @@ _STRINGS: dict[str, tuple[str, str]] = {
     "work.save": ("保存", "Save"),
     "work.save.text": ("テキスト（.txt）", "Text (.txt)"),
     "work.save.tei": ("TEI/XML（.xml）", "TEI/XML (.xml)"),
+    "work.save.pdf": ("透明テキスト付き PDF（.pdf）", "Searchable PDF (.pdf)"),
     "work.save.text.page": ("テキスト（このページ）", "Text — this page"),
     "work.save.text.all": ("テキスト（すべてのページ）", "Text — all pages"),
     "work.save.tei.page": ("TEI/XML（このページ）", "TEI/XML — this page"),
     "work.save.tei.all": ("TEI/XML（すべてのページ）", "TEI/XML — all pages"),
+    "work.save.pdf.page": ("透明テキスト付き PDF（このページ）", "Searchable PDF — this page"),
+    "work.save.pdf.all": ("透明テキスト付き PDF（すべてのページ）", "Searchable PDF — all pages"),
     "work.save.empty": ("保存できる文字がまだありません", "There is no text to save yet"),
     "work.save.none_read": (
         "まだ読み終えたページがありません。「すべて読む」を押してください。",
@@ -73,6 +76,7 @@ _STRINGS: dict[str, tuple[str, str]] = {
     ),
     "save.dialog.text": ("テキストの保存先を選びます", "Where to save the text"),
     "save.dialog.tei": ("TEI/XML の保存先を選びます", "Where to save the TEI/XML"),
+    "save.dialog.pdf": ("透明テキスト付き PDF の保存先を選びます", "Where to save the searchable PDF"),
     "work.lines": ("読んだ行", "Lines"),
     "work.lines.count": ("{count} 行", "{count} lines"),
     "work.view.lines": ("行ごと", "By line"),
@@ -386,7 +390,18 @@ _STRINGS: dict[str, tuple[str, str]] = {
         "読む道具の id（--list-engines で一覧が出ます）",
         "Which engine to use (--list-engines lists them)",
     ),
-    "cli.help.format": ("出し方。text か tei。", "Output format: text or tei."),
+    "cli.help.format": (
+        "出し方。text / tei / pdf（透明テキスト付き PDF）。",
+        "Output format: text, tei, or pdf (searchable PDF).",
+    ),
+    "cli.help.pdf_visible": (
+        "PDF に青い文字を重ねて確認用に書き出す。",
+        "Draw visible blue text over the PDF for verification.",
+    ),
+    "cli.pdf_needs_out": (
+        "--format pdf では --out で保存先のファイル名を指定してください。",
+        "--format pdf requires --out PATH.",
+    ),
     "cli.help.mode": (
         "読み方。PaddleOCR-VL は text(文字だけ・既定)か lines(行の位置も付ける)、NDL は layout(既定)か line(1 行として読む)。",
         "How to read. PaddleOCR-VL: text (default) or lines (with line positions). NDL: layout (default) or line (read as one line).",
