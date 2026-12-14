@@ -29,10 +29,28 @@ def load_charset(name: str) -> str:
     return text.removesuffix("\n")
 
 
+def clean_ja_punctuation_spaces(text: str) -> str:
+    """日本語の句読点（、。）の前後に入る余分な半角スペースを除く（上流 v2.0.0 相当）。"""
+    for punctuation in "、。":
+        text = text.replace(f" {punctuation}", punctuation)
+        text = text.replace(f"{punctuation} ", punctuation)
+    return text
+
+
 class Parseq:
-    def __init__(self, model_path: Path, charset: str, *, resample: int) -> None:
+    def __init__(
+        self,
+        model_path: Path,
+        charset: str,
+        *,
+        resample: int,
+        vertical_ratio: float = 1.0,
+        strip_punctuation_spaces: bool = False,
+    ) -> None:
         self.charset = charset
         self.resample = resample
+        self.vertical_ratio = vertical_ratio
+        self.strip_punctuation_spaces = strip_punctuation_spaces
         opts = onnxruntime.SessionOptions()
         opts.graph_optimization_level = onnxruntime.GraphOptimizationLevel.ORT_ENABLE_ALL
         # 1 行ずつを別のスレッドで同時に読ませるので、1 回の推論では広げない。
@@ -49,7 +67,7 @@ class Parseq:
         if crop.width == 0 or crop.height == 0:
             return ""
         # 縦書きの行は左へ 90 度倒して、横長の 1 行として読ませる。
-        if crop.height > crop.width:
+        if crop.height > crop.width * self.vertical_ratio:
             crop = crop.transpose(Image.Transpose.ROTATE_90)
         # **ここも上流と結果が変わる。** 近代資料の上流は OpenCV の INTER_LINEAR で
         # 縮めていて、縮めるときに間引きが起きる(前処理をぼかさない)。Pillow は
@@ -66,7 +84,8 @@ class Parseq:
         indices = np.argmax(logits[0], axis=1)
         stop = np.where(indices == 0)[0]
         end = stop[0] if stop.size > 0 else len(indices)
-        return "".join(self.charset[i - 1] for i in indices[:end])
+        text = "".join(self.charset[i - 1] for i in indices[:end])
+        return clean_ja_punctuation_spaces(text) if self.strip_punctuation_spaces else text
 
 
 @dataclass
@@ -140,4 +159,10 @@ def read_cascade(
     return [done.get(i, "") for i in range(len(crops))]
 
 
-__all__ = ["Parseq", "load_charset", "read_cascade", "read_single"]
+__all__ = [
+    "Parseq",
+    "clean_ja_punctuation_spaces",
+    "load_charset",
+    "read_cascade",
+    "read_single",
+]

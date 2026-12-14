@@ -2,7 +2,7 @@
 
 上流の実装を写したもの。**思いつきで書き換えない。** 直すときは上流を見比べる。
 
-- NDLOCR Lite: https://github.com/ndl-lab/ndlocr-lite (`d25e0d4`)
+- NDLOCR Lite: https://github.com/ndl-lab/ndlocr-lite (`1f3adc7`, v2.0.0)
 - NDL古典籍OCR Lite: https://github.com/ndl-lab/ndlkotenocr-lite (`ede4283`)
 - どちらも CC BY 4.0。表示の文面は repo の `NOTICE` にある
 

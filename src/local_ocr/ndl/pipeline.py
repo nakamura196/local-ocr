@@ -70,9 +70,14 @@ class LitePipeline:
     def __init__(self, models: dict[str, Path]) -> None:
         charset = load_charset("lite")
         self.detector = DEIM(models["detector"], classes.LITE)
-        self.short = Parseq(models["short"], charset, resample=Image.Resampling.BILINEAR)
-        self.medium = Parseq(models["medium"], charset, resample=Image.Resampling.BILINEAR)
-        self.long = Parseq(models["long"], charset, resample=Image.Resampling.BILINEAR)
+        opts = {
+            "resample": Image.Resampling.BILINEAR,
+            "vertical_ratio": 0.8,
+            "strip_punctuation_spaces": True,
+        }
+        self.short = Parseq(models["short"], charset, **opts)
+        self.medium = Parseq(models["medium"], charset, **opts)
+        self.long = Parseq(models["long"], charset, **opts)
 
     def run(self, img: Image.Image) -> list[Read]:
         detections = self.detector.detect(img)
