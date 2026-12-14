@@ -86,6 +86,8 @@ class Job:
     path: Path | None = None
     # 取り寄せ先(IIIF)。手元のファイルではないページはこちらを持つ。
     url: str = ""
+    # PDF のページ番号(0 始まり)。通常の画像ファイルでは None。
+    page_index: int | None = None
     runs: dict[str, Run] = field(default_factory=dict)
     primary: str = ""
     # 版面の寸法。**版面を手放したあとも残す。** TEI は行の枠を版面の座標で
@@ -99,13 +101,15 @@ class Job:
 
     @classmethod
     def of(cls, item: source.Item) -> Job:
-        return cls(source=item.label, path=item.path, url=item.url)
+        return cls(source=item.label, path=item.path, url=item.url, page_index=item.page_index)
 
     # --- 版面 -------------------------------------------------------------
     def load(self) -> Image.Image:
         """版面を手元に用意する。**糸(スレッド)の中から呼ぶ**(取り寄せがある)。"""
         if self.image is None:
-            self.attach(source.open_image(source.Item(self.source, self.path, self.url)))
+            self.attach(
+                source.open_image(source.Item(self.source, self.path, self.url, self.page_index))
+            )
         return self.image  # type: ignore[return-value]
 
     def attach(self, image: Image.Image) -> None:

@@ -24,6 +24,9 @@ dependencies = [
     # 回転補正に使っていて、NDL と違って本当に使う場所があるので引き込む
     # (src/local_ocr/yigdzin/line_detection.py)。headless 版で GUI 依存を避ける。
     "opencv-python-headless>=4.10,<5",
+    # PDF を直接開いてページ画像としてレンダリングするため（Apache-2.0 / BSD-3-Clause）。
+    # 本家 ndlocr-lite と同じく、スレッド間でオブジェクトを共有せず 1 ページずつ開く。
+    "pypdfium2>=4.30,<6",
 ]
 
 # 端末から使う口。`uv run local-ocr ...` / 入れたあとは `local-ocr ...`。

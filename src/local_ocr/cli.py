@@ -200,6 +200,9 @@ def _expand(paths: list[str], quiet: bool = False) -> source.Bundle:
         except FileNotFoundError:
             _fail(t("cli.failed", name=raw, error=t("cli.not_found")))
             continue
+        except ValueError as exc:
+            _fail(t("cli.failed", name=raw, error=str(exc)))
+            continue
         except iiif.ManifestError as exc:
             _fail(t(exc.key, **exc.kw))
             continue
