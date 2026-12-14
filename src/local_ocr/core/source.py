@@ -16,7 +16,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from . import iiif, ocr
+from . import iiif, ocr, pdf_input
 
 
 @dataclass
@@ -24,11 +24,13 @@ class Item:
     """読む 1 ページ。中身はまだ開いていない。
 
     `path` は手元のファイル、`url` は取り寄せる先(IIIF)。どちらか一方が入る。
+    PDF のときは `path` に加えて 0 始まりの `page_index` を持つ。
     """
 
     label: str
     path: Path | None = None
     url: str = ""
+    page_index: int | None = None
 
 
 @dataclass
@@ -63,27 +65,49 @@ def expand(raw: str, lang: str = "") -> Bundle:
     path = Path(raw).expanduser()
     if path.is_dir():
         name = path.name or str(path)
+        items: list[Item] = []
+        for child in images_in(path):
+            if pdf_input.is_pdf(child):
+                items.extend(from_pdf(child).items)
+            else:
+                items.append(Item(label=child.name, path=child))
         return Bundle(
             title=name,
-            items=[Item(label=p.name, path=p) for p in images_in(path)],
+            items=items,
             origin=name,
         )
     if path.is_file():
+        if pdf_input.is_pdf(path):
+            return from_pdf(path)
         return Bundle(title=path.stem, items=[Item(label=path.name, path=path)], origin=path.name)
     raise FileNotFoundError(raw)
 
 
+def from_pdf(path: Path) -> Bundle:
+    """1 つの PDF を、1 ページ 1 Item の束に開く。"""
+    count = pdf_input.page_count(path)
+    return Bundle(
+        title=path.stem,
+        items=[
+            Item(label=f"{path.name} p.{i + 1}", path=path, page_index=i)
+            for i in range(count)
+        ],
+        origin=path.name,
+    )
+
+
 def images_in(folder: Path) -> list[Path]:
-    """フォルダの中の画像。**人が見て自然な順に並べる。**
+    """フォルダの中の画像および PDF。**人が見て自然な順に並べる。**
 
     ただの文字の順だと `10.jpg` が `2.jpg` より前に来る。連番の桁が
     揃っていない資料は珍しくないので、数字は数として見る。
     """
+    allowed = set(ocr.IMAGE_SUFFIXES) | {pdf_input.PDF_SUFFIX}
     return sorted(
         (
             child
             for child in folder.iterdir()
-            if child.is_file() and child.suffix.lower().lstrip(".") in ocr.IMAGE_SUFFIXES
+            if child.is_file() and child.suffix.lower().lstrip(".") in allowed
         ),
         key=lambda p: natural_key(p.name),
     )
@@ -103,8 +127,10 @@ def from_manifest(url: str, lang: str = "") -> Bundle:
 
 
 def open_image(item: Item) -> Image.Image:
-    """版面を 1 枚開く。取り寄せ(IIIF)もここを通る。**糸(スレッド)の中から呼ぶ。**"""
+    """版面を 1 枚開く。PDF や取り寄せ(IIIF)もここを通る。**糸(スレッド)の中から呼ぶ。**"""
     if item.path is not None:
+        if item.page_index is not None:
+            return pdf_input.render_page(item.path, item.page_index)
         return ocr.load(item.path)
     if item.url:
         return iiif.image(item.url)

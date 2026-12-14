@@ -124,18 +124,30 @@ class App:
     async def _pick_async(self) -> None:
         files = await self.picker.pick_files(
             dialog_title=t("pick.dialog"),
-            allowed_extensions=list(IMAGE_SUFFIXES),
+            allowed_extensions=[*IMAGE_SUFFIXES, "pdf"],
         )
         if not files:
             return
-        path = files[0].path
+        path = Path(files[0].path)
+        if path.suffix.lower() == ".pdf":
+            try:
+                bundle = await asyncio.to_thread(source.expand, str(path))
+            except Exception as exc:  # noqa: BLE001 - 画面に出して続けられるようにする
+                self.notify(t("pick.failed", error=exc))
+                traceback.print_exc()
+                return
+            if not bundle.items:
+                self.notify(t("pick.folder.empty"))
+                return
+            self.open_bundle(bundle)
+            return
         try:
             image = ocr_call.load(path)
         except Exception as exc:  # noqa: BLE001 - 画面に出して続けられるようにする
             self.notify(t("pick.failed", error=exc))
             traceback.print_exc()
             return
-        self.start_job(image, Path(path).name, Path(path))
+        self.start_job(image, path.name, path)
 
     def paste_image(self) -> None:
         image = ocr_call.from_clipboard()

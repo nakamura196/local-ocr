@@ -268,8 +268,8 @@ opencv-python-headless が新たに引き込む依存は無く（numpy は既に
   Apache-2.0
     flet / flet-desktop / msgpack / flatbuffers / opencv-python-headless
 
-  Apache-2.0 OR BSD-2-Clause
-    packaging
+  Apache-2.0 OR BSD-3-Clause
+    packaging / pypdfium2（同梱する PDFium は Apache-2.0 / BSD-3-Clause）
 
   PSF-2.0
     typing-extensions
