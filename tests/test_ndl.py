@@ -10,15 +10,23 @@ from __future__ import annotations
 import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from types import SimpleNamespace
 
+import numpy as np
 import pytest
+from PIL import Image
 
 from local_ocr.core import ndl_assets
 from local_ocr.engines import all_engines
 from local_ocr.ndl import classes, order
-from local_ocr.ndl.detect import Detection
+from local_ocr.ndl.detect import DEIM, Detection, suppress_overlapping_regions
 from local_ocr.ndl.layout import build_page
-from local_ocr.ndl.recognize import load_charset
+from local_ocr.ndl.recognize import (
+    Parseq,
+    clean_ja_punctuation_spaces,
+    load_charset,
+    read_cascade,
+)
 
 DATA = Path(__file__).parent / "data"
 
@@ -195,3 +203,172 @@ def test_a_real_page_keeps_its_reading_order():
     ]
     want = (DATA / "ndl_lite_order.txt").read_text(encoding="utf-8").split()
     assert got == want
+
+
+# --- v2.0.0 モデル定義・DEIM 6 出力・重複抑制 ---------------------------------
+
+def test_lite_models_match_v2_release():
+    """NDLOCR-Lite は v2.0.0 (261124) の 4 モデルを指している。"""
+    assets = ndl_assets.lite()
+    assert ndl_assets.LITE_COMMIT == "1f3adc7af311af1ce4cbbd4d9089f30781d01313"
+    names = [a.dest.name for a in assets]
+    assert all("261124" in name for name in names), names
+
+
+@pytest.mark.parametrize("num_outputs, expected_count", [(3, 100.0), (4, 3.0), (6, 2.0)])
+def test_deim_reads_char_counts_across_output_variants(
+    monkeypatch, tmp_path, num_outputs: int, expected_count: float
+):
+    """3 出力 / 4 出力 / 6 出力 (v2.0.0) のいずれでも DEIM.detect が正しく動く。"""
+
+    class _FakeSession:
+        def get_inputs(self):
+            return [
+                SimpleNamespace(name="images", shape=[1, 3, 1024, 1024]),
+                SimpleNamespace(name="orig_target_sizes", shape=[1, 2]),
+            ]
+
+        def get_outputs(self):
+            return [SimpleNamespace(name=f"out{i}") for i in range(num_outputs)]
+
+        def run(self, _names, _feeds):
+            labels = np.array([[2, 2]], dtype=np.int64)  # 1-based → class_index=1 (line_main)
+            boxes = np.array([[[100, 100, 300, 200], [500, 500, 600, 600]]], dtype=np.float32)
+            scores = np.array([[0.9, 0.1]], dtype=np.float32)  # 2 件目は閾値 0.25 未満で落ちる
+            outs = [labels, boxes, scores]
+            if num_outputs >= 4:
+                outs.append(np.array([[expected_count, 1.0]], dtype=np.float32))
+            if num_outputs == 6:
+                outs.append(np.array([[1.0, 0.0]], dtype=np.float32))  # markdown_style
+                outs.append(np.array([[0.0, 0.0]], dtype=np.float32))  # extra
+            return outs
+
+    monkeypatch.setattr("local_ocr.ndl.detect._session", lambda *_a, **_k: _FakeSession())
+    detector = DEIM(tmp_path / "dummy.onnx", classes.LITE)
+    dets = detector.detect(Image.new("RGB", (1024, 1024)))
+    assert len(dets) == 1
+    assert dets[0].class_index == 1
+    assert dets[0].pred_char_count == pytest.approx(expected_count)
+    assert dets[0].box == (100, 100, 300, 200)
+
+
+def test_deim_rejects_invalid_overlap_threshold(tmp_path):
+    with pytest.raises(ValueError):
+        DEIM(tmp_path / "dummy.onnx", classes.LITE, overlap_threshold=1.5)
+    with pytest.raises(ValueError):
+        DEIM(tmp_path / "dummy.onnx", classes.LITE, overlap_threshold=-0.1)
+
+
+def test_suppress_overlapping_regions_drops_contained_same_class():
+    big = Detection(1, 0.9, (0, 0, 100, 100), 3.0)
+    small_inside = Detection(1, 0.8, (10, 10, 50, 50), 3.0)  # 100% 包含
+    kept = suppress_overlapping_regions([big, small_inside], overlap_threshold=0.9)
+    assert kept == [big]
+
+
+def test_suppress_overlapping_regions_keeps_below_threshold():
+    big = Detection(1, 0.9, (0, 0, 100, 100), 3.0)
+    partial = Detection(1, 0.8, (80, 0, 120, 100), 3.0)  # 50% のみ重なり
+    kept = suppress_overlapping_regions([big, partial], overlap_threshold=0.9)
+    assert kept == [big, partial]
+
+
+def test_suppress_overlapping_regions_keeps_different_classes():
+    """text_block (0) とその中の line_main (1) は別クラスなので両方残る。"""
+    block = Detection(0, 0.95, (0, 0, 200, 200), 100.0)
+    line = Detection(1, 0.9, (10, 10, 50, 190), 3.0)
+    kept = suppress_overlapping_regions([block, line], overlap_threshold=0.9)
+    assert kept == [block, line]
+
+
+def test_suppress_overlapping_regions_disabled_and_edge_cases():
+    big = Detection(1, 0.9, (0, 0, 100, 100), 3.0)
+    small = Detection(1, 0.8, (10, 10, 50, 50), 3.0)
+    zero = Detection(1, 0.8, (10, 10, 10, 50), 3.0)
+    same = Detection(1, 0.85, (0, 0, 100, 100), 3.0)
+    assert suppress_overlapping_regions([big, small], overlap_threshold=0.0) == [big, small]
+    kept = suppress_overlapping_regions([big, zero, same], overlap_threshold=0.9)
+    assert kept == [big, zero, same]
+
+
+# --- PARSeq 縦書き回転・句読点スペース除去・カスケード ------------------------
+
+def test_clean_ja_punctuation_spaces():
+    assert clean_ja_punctuation_spaces("今日 は 、 晴れ 。 ") == "今日 は、晴れ。"
+    assert clean_ja_punctuation_spaces("Hello world、 テスト 。A B") == "Hello world、テスト。A B"
+
+
+@pytest.mark.parametrize(
+    "vertical_ratio, expect_rotated",
+    [(0.8, True), (1.0, False)],
+)
+def test_parseq_vertical_ratio_rotates_near_square_crops(
+    monkeypatch, tmp_path, vertical_ratio: float, expect_rotated: bool
+):
+    """w=100, h=85 は vertical_ratio=0.8 で左 90 度回転し、1.0 では回転しない。"""
+    seen_tensors: list[np.ndarray] = []
+
+    class _FakeParseqSession:
+        def __init__(self, *_a, **_k):
+            pass
+
+        def get_inputs(self):
+            return [SimpleNamespace(name="x", shape=[1, 3, 24, 64])]
+
+        def get_outputs(self):
+            return [SimpleNamespace(name="y")]
+
+        def run(self, _names, feeds):
+            seen_tensors.append(feeds["x"])
+            # charset = " あ、。" → indices [2, 1, 3, 1, 4, 0] = "あ 、 。"
+            logits = np.full((1, 6, 5), -10.0, dtype=np.float32)
+            for step, idx in enumerate([2, 1, 3, 1, 4, 0]):
+                logits[0, step, idx] = 10.0
+            return [logits]
+
+    monkeypatch.setattr("local_ocr.ndl.recognize.onnxruntime.InferenceSession", _FakeParseqSession)
+    rec = Parseq(
+        tmp_path / "dummy.onnx",
+        " あ、。",
+        resample=Image.Resampling.BILINEAR,
+        vertical_ratio=vertical_ratio,
+        strip_punctuation_spaces=True,
+    )
+    # 上半分を赤 (255,0,0)、下半分を青 (0,0,255) にした w=100, h=85 画像。
+    # 左 90 度回転すると左半分が赤・右半分が青になり、上端の左右で色が変わる。
+    img = Image.new("RGB", (100, 85), (0, 0, 255))
+    img.paste((255, 0, 0), (0, 0, 100, 42))
+
+    text = rec.read(img)
+    assert text == "あ、。"
+    tensor = seen_tensors[0][0]  # (3, 24, 64), BGR
+    top_left_r = tensor[2, 2, 2]
+    top_right_r = tensor[2, 2, 61]
+    if expect_rotated:
+        assert top_left_r > 0.5 and top_right_r < -0.5
+    else:
+        assert top_left_r > 0.5 and top_right_r > 0.5
+
+
+def test_read_cascade_promotes_and_splits_long_horizontal():
+    """short(>=25) → medium(>=45) → long(>=98 かつ横長) → 左右分割結合が動く。"""
+
+    class _StubRec:
+        def __init__(self, fn):
+            self.fn = fn
+
+        def read(self, crop: Image.Image) -> str:
+            return self.fn(crop)
+
+    short = _StubRec(lambda c: "A" * 10 if c.width == 50 else "B" * 25)
+    medium = _StubRec(lambda c: "M" * 30 if c.width == 60 else "C" * 45)
+    long_rec = _StubRec(
+        lambda c: "L" * 98 if c.width == 200 else ("X" if c.width == 100 else "Z")
+    )
+    crops = [
+        Image.new("RGB", (50, 20)),   # hint=3 → short で完結 (10字)
+        Image.new("RGB", (60, 20)),   # hint=3 → short(25字) → medium で完結 (30字)
+        Image.new("RGB", (200, 20)),  # hint=2 → medium(45字) → long(98字, 横長) → 左右分割 (100px×2)
+    ]
+    out = read_cascade(short, medium, long_rec, crops, [3.0, 3.0, 2.0])
+    assert out == ["A" * 10, "M" * 30, "XX"]

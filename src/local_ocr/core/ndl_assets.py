@@ -14,7 +14,7 @@ from .assets import Asset
 from .paths import data_dir
 
 KOTEN_COMMIT = "ede4283845cdc0ba2bda8b7ebfc3dc80b33c92c8"
-LITE_COMMIT = "d25e0d415b607ad44459ca6b95c7512a54363935"
+LITE_COMMIT = "1f3adc7af311af1ce4cbbd4d9089f30781d01313"
 RAW = "https://raw.githubusercontent.com/ndl-lab"
 
 
@@ -43,16 +43,16 @@ def koten() -> list[Asset]:
 
 
 def lite() -> list[Asset]:
-    """NDLOCR Lite。字を読む部分は、行の長さ別に 3 つある。"""
+    """NDLOCR Lite (v2.0.0)。字を読む部分は、行の長さ別に 3 つある。"""
     return [
         _asset("lite-detector", "版面を見る部分", "ndlocr-lite", LITE_COMMIT,
-               "deim-s-1024x1024.onnx", 40_256_763),
+               "deim-s-1024x1024-261124.onnx", 40_280_965),
         _asset("lite-short", "字を読む部分（短い行）", "ndlocr-lite", LITE_COMMIT,
-               "parseq-ndl-24x256-30-tiny-189epoch-tegaki3-r8data-202604.onnx", 36_457_393),
+               "parseq-ndl-24x256-30-tiny-499epoch-261124.onnx", 36_738_502),
         _asset("lite-medium", "字を読む部分（中くらいの行）", "ndlocr-lite", LITE_COMMIT,
-               "parseq-ndl-24x384-50-tiny-300epoch-tegaki3-r8data-202604.onnx", 37_808_553),
+               "parseq-ndl-24x384-50-tiny-278epoch-261124.onnx", 37_808_553),
         _asset("lite-long", "字を読む部分（長い行）", "ndlocr-lite", LITE_COMMIT,
-               "parseq-ndl-24x768-100-tiny-153epoch-tegaki3-r8data-202604.onnx", 42_588_187),
+               "parseq-ndl-24x768-100-tiny-153epoch-261124.onnx", 42_588_187),
     ]
 
 
