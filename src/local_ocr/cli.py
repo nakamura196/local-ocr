@@ -17,7 +17,7 @@ import sys
 import time
 from pathlib import Path
 
-from .core import export, fetch, iiif, pdf_output, reading, source, tei
+from .core import export, fetch, formats, iiif, pdf_output, reading, source, tei
 from .engines import Engine, Line, all_engines, runs_here
 from .ui.i18n import current, engine_label, t
 
@@ -52,6 +52,7 @@ def main(argv: list[str] | None = None) -> int:
     out = Path(args.out) if args.out else None
     if args.format == "pdf" and out is None:
         return _fail(t("cli.pdf_needs_out"))
+    viz = Path(args.viz) if args.viz else None
     try:
         pages, texts, pdf_pages = _read(
             engine,
@@ -60,6 +61,7 @@ def main(argv: list[str] | None = None) -> int:
             quiet=args.quiet,
             mode=mode,
             region=region,
+            viz=viz,
             keep_images=args.format == "pdf",
         )
     finally:
@@ -79,13 +81,23 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.format == "tei":
         body = tei.build(pages, _meta(args, bundle, engine))
+    elif args.format == "json":
+        body = formats.build_json(pages)
+    elif args.format == "ndl-xml":
+        body = formats.build_ndl_xml(pages)
     else:
         body = "\n\n".join(texts).rstrip("\n") + "\n"
 
     if out is None:
         sys.stdout.write(body)
     else:
-        (export.write_tei if args.format == "tei" else export.write_text)(out, body)
+        writers = {
+            "tei": export.write_tei,
+            "json": export.write_json,
+            "ndl-xml": export.write_ndl_xml,
+            "text": export.write_text,
+        }
+        writers[args.format](out, body)
         _say(t("cli.wrote", name=out.name, pages=len(pages)), args.quiet)
     return 0
 
@@ -100,6 +112,7 @@ def _read(
     quiet: bool,
     mode: str = "",
     region: reading.Region | None = None,
+    viz: Path | None = None,
     keep_images: bool = False,
 ) -> tuple[list[tei.Page], list[str], list[pdf_output.PdfPage]]:
     """1 ページずつ読む。1 ページこけても残りは読む(戻り値には入れない)。"""
@@ -114,7 +127,8 @@ def _read(
     pages: list[tei.Page] = []
     texts: list[str] = []
     pdf_pages: list[pdf_output.PdfPage] = []
-    for item in items:
+    single = len(items) == 1
+    for idx, item in enumerate(items, start=1):
         try:
             img = source.open_image(item)
             try:
@@ -122,6 +136,9 @@ def _read(
                 result = reading.read(engine, img, region=region, mode=mode or None)
                 width, height = img.size
                 lines = result.lines or [Line(text=s) for s in result.text.splitlines() if s.strip()]
+                if viz is not None:
+                    viz_dest = _viz_dest(viz, item, idx, single)
+                    export.write_viz(viz_dest, formats.draw_viz(img, lines))
                 if keep_images:
                     pdf_pages.append(pdf_output.PdfPage(image=img.copy(), lines=lines))
             finally:
@@ -151,6 +168,13 @@ def _read(
     return pages, texts, pdf_pages
 
 
+def _viz_dest(viz: Path, item: source.Item, index: int, single: bool) -> Path:
+    if single and viz.suffix.lower() in {".png", ".jpg", ".jpeg"}:
+        return viz
+    stem = item.path.stem if item.path is not None else f"page_{index:04d}"
+    return viz / f"viz_{stem}.png"
+
+
 def _graphic_url(out: Path | None, item: source.Item) -> str:
     """`<graphic url="…">`。書き出し先から見た相対の道にする。
 
@@ -172,9 +196,13 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("paths", nargs="*", metavar="PATH", help=t("cli.help.paths"))
     p.add_argument("--engine", metavar="ID", default="", help=t("cli.help.engine"))
     p.add_argument(
-        "--format", choices=("text", "tei", "pdf"), default="text", help=t("cli.help.format")
+        "--format",
+        choices=("text", "tei", "json", "ndl-xml", "pdf"),
+        default="text",
+        help=t("cli.help.format"),
     )
     p.add_argument("--out", metavar="PATH", default="", help=t("cli.help.out"))
+    p.add_argument("--viz", metavar="PATH", default="", help=t("cli.help.viz"))
     p.add_argument("--pdf-visible", action="store_true", help=t("cli.help.pdf_visible"))
     p.add_argument("--title", metavar="TEXT", default="", help=t("cli.help.title"))
     p.add_argument("--mode", metavar="MODE", default="", help=t("cli.help.mode"))

@@ -124,9 +124,9 @@ def test_the_pager_stops_at_both_ends(ctx: FakeCtx):
 
 def test_the_save_menu_offers_the_whole_bundle_only_when_there_is_one(ctx: FakeCtx):
     ctx.state.open_job(Job(source="a.png"))
-    assert len(WorkView(ctx)._save_items()) == 3
-    ctx.state.open(Doc(title="束", jobs=[Job(source="1"), Job(source="2")]))
     assert len(WorkView(ctx)._save_items()) == 6
+    ctx.state.open(Doc(title="束", jobs=[Job(source="1"), Job(source="2")]))
+    assert len(WorkView(ctx)._save_items()) == 11
 
 
 def test_the_page_image_gets_room_taken_off_for_the_pager(ctx: FakeCtx):
