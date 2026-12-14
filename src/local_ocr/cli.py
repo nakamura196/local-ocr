@@ -17,7 +17,7 @@ import sys
 import time
 from pathlib import Path
 
-from .core import export, fetch, iiif, reading, source, tei
+from .core import export, fetch, formats, iiif, reading, source, tei
 from .engines import Engine, Line, all_engines, runs_here
 from .ui.i18n import current, engine_label, t
 
@@ -50,8 +50,11 @@ def main(argv: list[str] | None = None) -> int:
         return _fail(t("cli.bad_option", modes=", ".join(reading.modes(engine)) or "-"))
 
     out = Path(args.out) if args.out else None
+    viz = Path(args.viz) if args.viz else None
     try:
-        pages, texts = _read(engine, bundle.items, out, quiet=args.quiet, mode=mode, region=region)
+        pages, texts = _read(
+            engine, bundle.items, out, quiet=args.quiet, mode=mode, region=region, viz=viz
+        )
     finally:
         engine.shutdown()
     if not pages:
@@ -59,13 +62,23 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.format == "tei":
         body = tei.build(pages, _meta(args, bundle, engine))
+    elif args.format == "json":
+        body = formats.build_json(pages)
+    elif args.format == "ndl-xml":
+        body = formats.build_ndl_xml(pages)
     else:
         body = "\n\n".join(texts).rstrip("\n") + "\n"
 
     if out is None:
         sys.stdout.write(body)
     else:
-        (export.write_tei if args.format == "tei" else export.write_text)(out, body)
+        writers = {
+            "tei": export.write_tei,
+            "json": export.write_json,
+            "ndl-xml": export.write_ndl_xml,
+            "text": export.write_text,
+        }
+        writers[args.format](out, body)
         _say(t("cli.wrote", name=out.name, pages=len(pages)), args.quiet)
     return 0
 
@@ -80,6 +93,7 @@ def _read(
     quiet: bool,
     mode: str = "",
     region: reading.Region | None = None,
+    viz: Path | None = None,
 ) -> tuple[list[tei.Page], list[str]]:
     """1 ページずつ読む。1 ページこけても残りは読む(戻り値には入れない)。"""
 
@@ -92,19 +106,23 @@ def _read(
 
     pages: list[tei.Page] = []
     texts: list[str] = []
-    for item in items:
+    single = len(items) == 1
+    for idx, item in enumerate(items, start=1):
         try:
             img = source.open_image(item)
             try:
                 started = time.monotonic()
                 result = reading.read(engine, img, region=region, mode=mode or None)
                 width, height = img.size
+                lines = result.lines or [Line(text=s) for s in result.text.splitlines() if s.strip()]
+                if viz is not None:
+                    viz_dest = _viz_dest(viz, item, idx, single)
+                    export.write_viz(viz_dest, formats.draw_viz(img, lines))
             finally:
                 img.close()
         except Exception as exc:  # noqa: BLE001 - 1 ページこけても残りは読む
             _fail(t("cli.failed", name=item.label, error=_reason(exc)))
             continue
-        lines = result.lines or [Line(text=s) for s in result.text.splitlines() if s.strip()]
         pages.append(
             tei.Page(
                 lines=lines,
@@ -127,6 +145,13 @@ def _read(
     return pages, texts
 
 
+def _viz_dest(viz: Path, item: source.Item, index: int, single: bool) -> Path:
+    if single and viz.suffix.lower() in {".png", ".jpg", ".jpeg"}:
+        return viz
+    stem = item.path.stem if item.path is not None else f"page_{index:04d}"
+    return viz / f"viz_{stem}.png"
+
+
 def _graphic_url(out: Path | None, item: source.Item) -> str:
     """`<graphic url="…">`。書き出し先から見た相対の道にする。
 
@@ -147,8 +172,11 @@ def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="local-ocr", description=t("cli.description"))
     p.add_argument("paths", nargs="*", metavar="PATH", help=t("cli.help.paths"))
     p.add_argument("--engine", metavar="ID", default="", help=t("cli.help.engine"))
-    p.add_argument("--format", choices=("text", "tei"), default="text", help=t("cli.help.format"))
+    p.add_argument(
+        "--format", choices=("text", "tei", "json", "ndl-xml"), default="text", help=t("cli.help.format")
+    )
     p.add_argument("--out", metavar="PATH", default="", help=t("cli.help.out"))
+    p.add_argument("--viz", metavar="PATH", default="", help=t("cli.help.viz"))
     p.add_argument("--title", metavar="TEXT", default="", help=t("cli.help.title"))
     p.add_argument("--mode", metavar="MODE", default="", help=t("cli.help.mode"))
     p.add_argument("--region", metavar="X,Y,W,H", default="", help=t("cli.help.region"))

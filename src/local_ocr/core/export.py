@@ -16,6 +16,9 @@ from . import prefs
 
 TEXT_SUFFIX = ".txt"
 TEI_SUFFIX = ".xml"
+JSON_SUFFIX = ".json"
+NDL_XML_SUFFIX = ".xml"
+VIZ_SUFFIX = ".png"
 
 
 def write_text(dest: Path, text: str) -> None:
@@ -25,6 +28,23 @@ def write_text(dest: Path, text: str) -> None:
 
 def write_tei(dest: Path, xml: str) -> None:
     _write(dest, xml)
+
+
+def write_json(dest: Path, body: str) -> None:
+    _write(dest, body)
+
+
+def write_ndl_xml(dest: Path, xml: str) -> None:
+    _write(dest, xml)
+
+
+def write_viz(dest: Path, image: Image.Image) -> None:
+    """可視化画像を書き出す。書きかけを残さないよう隣に書いてから差し替える。"""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    fmt = "JPEG" if dest.suffix.lower() in {".jpg", ".jpeg"} else "PNG"
+    tmp = dest.with_name(dest.name + ".part")
+    image.convert("RGB").save(tmp, format=fmt)
+    tmp.replace(dest)
 
 
 def _write(dest: Path, body: str) -> None:

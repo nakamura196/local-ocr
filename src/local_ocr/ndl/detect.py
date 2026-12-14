@@ -95,14 +95,53 @@ class RTMDet:
         return out
 
 
+def suppress_overlapping_regions(
+    detections: list[Detection], overlap_threshold: float = 0.9
+) -> list[Detection]:
+    """同じ種類の小さい枠が大きい枠にほぼ包含されるとき、小さい枠を除く（上流 v2.0.0 相当）。"""
+    if overlap_threshold == 0.0:
+        return detections
+
+    areas = [
+        max(0, d.box[2] - d.box[0]) * max(0, d.box[3] - d.box[1])
+        for d in detections
+    ]
+    kept_by_class: dict[int, list[int]] = {}
+    suppressed: set[int] = set()
+    for index in sorted(range(len(detections)), key=lambda i: areas[i], reverse=True):
+        area = areas[index]
+        if area <= 0:
+            continue
+        det = detections[index]
+        x1, y1, x2, y2 = det.box
+        kept = kept_by_class.setdefault(det.class_index, [])
+        for other_index in kept:
+            if areas[other_index] <= area:
+                continue
+            ox1, oy1, ox2, oy2 = detections[other_index].box
+            inter = max(0, min(x2, ox2) - max(x1, ox1)) * max(0, min(y2, oy2) - max(y1, oy1))
+            if inter / area >= overlap_threshold:
+                suppressed.add(index)
+                break
+        else:
+            kept.append(index)
+    return [d for i, d in enumerate(detections) if i not in suppressed]
+
+
 class DEIM:
     """近代資料向け。行のほか、本文ブロックや図版などの種類も返す。"""
 
     # 上流の既定値。
     CONF_THRESHOLD = 0.25
+    OVERLAP_THRESHOLD = 0.9
 
-    def __init__(self, model_path: Path, taxonomy: Taxonomy) -> None:
+    def __init__(
+        self, model_path: Path, taxonomy: Taxonomy, *, overlap_threshold: float = OVERLAP_THRESHOLD
+    ) -> None:
+        if not 0.0 <= overlap_threshold <= 1.0:
+            raise ValueError("overlap_threshold must be between 0 and 1")
         self.taxonomy = taxonomy
+        self.overlap_threshold = overlap_threshold
         self.session = _session(model_path, optimize=True)
         self.input_names = [i.name for i in self.session.get_inputs()]
         self.output_names = [o.name for o in self.session.get_outputs()]
@@ -122,10 +161,11 @@ class DEIM:
         labels = np.asarray(outputs[0]).reshape(-1)
         boxes = np.asarray(outputs[1]).reshape(-1, 4)
         scores = np.asarray(outputs[2]).reshape(-1)
-        # 文字数の見当を返さない版もある。そのときは一番長いモデルに回す。
+        # 4 出力版・6 出力版（v2.0.0）は outputs[3] に文字数の見当が入る。
+        # 3 出力版（見当なし）のときは一番長いモデルに回す。
         char_counts = (
             np.asarray(outputs[3]).reshape(-1)
-            if len(outputs) == 4
+            if len(outputs) >= 4
             else np.full(scores.shape, 100.0)
         )
 
@@ -146,4 +186,4 @@ class DEIM:
                     pred_char_count=float(count),
                 )
             )
-        return out
+        return suppress_overlapping_regions(out, self.overlap_threshold)
