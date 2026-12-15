@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import base64
+import contextlib
+import sys
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -12,6 +16,37 @@ from PIL import Image
 from local_ocr import cli
 from local_ocr.core import pdf_input, pdf_output
 from local_ocr.engines.base import Line, Result
+
+
+def _pdf_streams(pdf_path: Path) -> bytes:
+    """PDF 内の圧縮ストリームを展開して結合する（フォント非依存の描画命令検証用）。"""
+    raw = pdf_path.read_bytes()
+    out = [raw]
+    pos = 0
+    while True:
+        s = raw.find(b"stream", pos)
+        if s == -1:
+            break
+        start = s + 6
+        if raw[start : start + 2] == b"\r\n":
+            start += 2
+        elif raw[start : start + 1] == b"\n":
+            start += 1
+        end = raw.find(b"endstream", start)
+        if end == -1:
+            break
+        chunk = raw[start:end].strip()
+        decoded = None
+        for decoder in (
+            lambda b: zlib.decompress(base64.a85decode(b, adobe=True)),
+            zlib.decompress,
+        ):
+            with contextlib.suppress(ValueError, zlib.error):
+                decoded = decoder(chunk)
+                break
+        out.append(decoded if decoded is not None else chunk)
+        pos = end + 9
+    return b"\n".join(out)
 
 
 def _extract_texts(pdf_path: Path) -> list[str]:
@@ -60,10 +95,17 @@ def test_searchable_pdf_embeds_horizontal_and_vertical_text(tmp_path: Path):
 
     assert dest.is_file()
     assert not dest.with_name(dest.name + ".part").exists()
+    streams = _pdf_streams(dest)
+    assert b"HeiseiMin-W3" in streams
+    assert b"HeiseiKakuGo-W5" in streams
+    assert b"3 Tr" in streams  # Text Rendering Mode 3 (Invisible)
+
     texts = _extract_texts(dest)
     assert len(texts) == 2
     assert "横書きのテスト" in texts[0]
-    assert "縦書き行" in texts[0]
+    if sys.platform in ("darwin", "win32"):
+        # Linux CI には日本語縦書き CID フォントのシステム代替が無く PDFium が空を返すことがある。
+        assert "縦書き行" in texts[0]
     assert "枠なしは無視" not in texts[0]
     assert "二頁目の本文" in texts[1]
 
@@ -83,11 +125,15 @@ def test_searchable_pdf_visible_text_draws_blue_overlay(tmp_path: Path):
         [pdf_output.PdfPage(image=img, lines=[Line(text="確認用テキスト", box=(20, 40, 340, 60))])],
         visible_text=True,
     )
-    rendered = np.asarray(pdf_input.render_page(dest, 0, dpi=144.0))
-    blue_pixels = int(
-        np.sum((rendered[:, :, 2] > 180) & (rendered[:, :, 0] < 80) & (rendered[:, :, 1] < 80))
-    )
-    assert blue_pixels > 50
+    streams = _pdf_streams(dest)
+    assert b"0 0 1 rg" in streams
+    assert b"3 Tr" not in streams  # 可視モードでは Invisible (3 Tr) を出さない
+    if sys.platform in ("darwin", "win32"):
+        rendered = np.asarray(pdf_input.render_page(dest, 0, dpi=144.0))
+        blue_pixels = int(
+            np.sum((rendered[:, :, 2] > 180) & (rendered[:, :, 0] < 80) & (rendered[:, :, 1] < 80))
+        )
+        assert blue_pixels > 50
 
 
 def test_searchable_pdf_validation_errors(tmp_path: Path):
