@@ -21,6 +21,12 @@ Downloaded recognition models are kept, so you don't need to fetch them again.
 
 Dates are in Japan time.
 
+### 0.1.13 (15 December 2026)
+
+- Updated "NDLOCR Lite (modern print)" to the latest v2.0.0 models (released November 2026), improving handwritten text and tatechuyoko recognition. If you downloaded NDLOCR Lite in 0.1.12 or earlier, download it again in Settings (about 157 MB).
+- PDF files can now be opened directly. Multi-page PDFs open as a page bundle, and PDFs inside folders are included automatically.
+- Added four new export formats: Searchable PDF (.pdf) with a transparent text layer, JSON (.json), NDL XML (.xml), and visualized images (.png) with line boxes overlaid. All formats are also available from the command line (`--format`, `--viz`, `--pdf-visible`).
+
 ### 0.1.12 (17 October 2026)
 
 - PP-OCRv6 (print, multilingual) now uses a larger, more accurate model (medium instead of small). On 28 pages of classical Chinese woodblock prints, the characters that differ from PaddleOCR-VL fell from 167 to 148. In exchange, a page takes about 6 seconds instead of about 3.
