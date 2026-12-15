@@ -172,6 +172,8 @@ def _viz_dest(viz: Path, item: source.Item, index: int, single: bool) -> Path:
     if single and viz.suffix.lower() in {".png", ".jpg", ".jpeg"}:
         return viz
     stem = item.path.stem if item.path is not None else f"page_{index:04d}"
+    if item.page_index is not None:
+        return viz / f"viz_{stem}_p{item.page_index + 1:04d}.png"
     return viz / f"viz_{stem}.png"
 
 

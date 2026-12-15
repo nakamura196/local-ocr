@@ -168,3 +168,19 @@ def test_cli_json_ndl_xml_and_viz(monkeypatch, tmp_path: Path, capsys):
     assert len(root.findall("PAGE")) == 2
     assert (viz_dir / "viz_p1.png").is_file()
     assert (viz_dir / "viz_p2.png").is_file()
+
+
+def test_cli_viz_multipage_pdf_keeps_every_page(monkeypatch, tmp_path: Path):
+    """複数ページの PDF に --viz を指定しても、各ページが上書きされずに保存される。"""
+    pdf = tmp_path / "book.pdf"
+    pages = [Image.new("RGB", (100, 100), c) for c in ((255, 0, 0), (0, 255, 0))]
+    pages[0].save(pdf, format="PDF", resolution=72.0, save_all=True, append_images=pages[1:])
+
+    monkeypatch.setattr(cli, "_engine", lambda _id: _DummyEngine())
+    viz_dir = tmp_path / "viz_pdf"
+    rc = cli.main([str(pdf), "--viz", str(viz_dir), "--quiet"])
+    assert rc == 0
+    assert sorted(p.name for p in viz_dir.iterdir()) == [
+        "viz_book_p0001.png",
+        "viz_book_p0002.png",
+    ]
