@@ -14,12 +14,17 @@ from pathlib import Path
 from .assets import Asset
 from .paths import data_dir
 
-GGUF_REV = "44d99fdaade923d945f373704b820ae4c97ad04b"
+GGUF_REV = "ad4d1be93245ab59d7d1a91612b8fb5ca0dbaeee"
 GGUF_REPO = f"https://huggingface.co/nakamura196/tonggu-ocr-gguf/resolve/{GGUF_REV}"
 
 
 def _dir() -> Path:
     return data_dir() / "tonggu"
+
+
+def font_path() -> Path:
+    """拡張漢字（Unicode Plane 2: Ext-B〜F, I）を表示するためのフォールバックフォント。"""
+    return _dir() / "Jigmo2.ttf"
 
 
 def required() -> list[Asset]:
@@ -38,6 +43,13 @@ def required() -> list[Asset]:
             url=f"{GGUF_REPO}/TongGuOCR-mmproj-f16.gguf",
             dest=d / "TongGuOCR-mmproj-f16.gguf",
             approx_bytes=869_018_336,
+        ),
+        Asset(
+            key="font",
+            label="拡張漢字フォント",
+            url=f"{GGUF_REPO}/Jigmo2.ttf",
+            dest=font_path(),
+            approx_bytes=35_661_996,
         ),
     ]
 
