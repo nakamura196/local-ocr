@@ -5,8 +5,8 @@ lead: 版ごとに、何が変わったかをまとめています。新しい�
 alternate: { title: English, url: changelog-en.html, lang: en }
 ---
 
-Windows 版は、Microsoft ストアが自動で新しい版に替えます。
-Mac 版は自動では替わりません。新しい版は [Releases](https://github.com/nakamura196/local-ocr/releases/latest) からダウンロードし、Applications フォルダの古いものと入れ替えてください。
+Windows 版（Microsoft ストア）と Mac の [App Store](https://apps.apple.com/app/id6829376468) 版は、ストアが自動で新しい版に替えます。
+Mac で [Releases](https://github.com/nakamura196/local-ocr/releases/latest)（`.dmg`）から入れた版は自動では替わりません。新しい版をダウンロードし、Applications フォルダの古いものと入れ替えてください。
 読む道具（モデル）は入れ替えても消えないので、取得し直す必要はありません。
 {: .point }
 

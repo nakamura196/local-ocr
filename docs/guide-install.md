@@ -13,7 +13,7 @@ footer: "お問い合わせ: nakamura.satoru@mail.u-tokyo.ac.jp"
 
 <div style="position:relative;padding-bottom:62.5%;height:0;overflow:hidden;margin:1em 0"><iframe src="https://www.youtube-nocookie.com/embed/DUlKilClRgM" title="インストールと、読む道具の取得" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
 
-> Windows の方は、[Microsoft ストア](https://apps.microsoft.com/detail/9N07ZD1ZPKBZ)で「入手」を押すと入ります。以下の 1〜3 は Mac の手順です。
+> Windows の方は [Microsoft ストア](https://apps.microsoft.com/detail/9N07ZD1ZPKBZ)、Mac の方も [App Store](https://apps.apple.com/app/id6829376468) から「入手」を押すとすぐに入り、今後の更新も自動で行われます。以下の 1〜3 は、Mac で Releases（`.dmg`）から入れる場合の手順です。
 {: .note }
 
 ## 1. ダウンロードする

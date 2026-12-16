@@ -35,13 +35,13 @@ quick_links:
 | | |
 | --- | --- |
 | Windows | [Microsoft ストア](https://apps.microsoft.com/detail/9N07ZD1ZPKBZ)（無料。ストアが署名するので警告は出ません） |
-| macOS | [Releases](https://github.com/nakamura196/local-ocr/releases/latest)（署名・公証済みの `.dmg`。macOS 12 以降） |
+| macOS | [App Store](https://apps.apple.com/app/id6829376468)（無料。自動更新されます）または [Releases](https://github.com/nakamura196/local-ocr/releases/latest)（署名・公証済みの `.dmg`。macOS 12 以降） |
 | iPhone・iPad | [App Store](https://apps.apple.com/app/id6829376468)（無料。iOS 17 以降） |
 
 iPhone・iPad 版は、カメラで撮ってその場で読み取るためのアプリです。
 読む道具は NDL古典籍OCR-Lite・NDLOCR-Lite・PP-OCRv6・Apple Vision で、パソコン版とは一部異なります（PaddleOCR-VL は使えません）。
 
-最新版の変更点は [更新履歴](changelog.html) にあります。Mac 版は自動では新しい版に替わらないので、ときどきご確認ください。
+最新版の変更点は [更新履歴](changelog.html) にあります。Releases（`.dmg`）から入れた Mac 版は自動では新しい版に替わらないので、ときどきご確認ください（App Store 版は自動更新されます）。
 
 導入作業は要りません。PaddleOCR-VL のモデルを動かす `llama-server` はアプリに同梱しています。
 読む道具（認識モデル）は、初めて使うときに取得します。
