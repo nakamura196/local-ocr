@@ -23,8 +23,11 @@ def test_assets_layout_and_urls():
     assert set(assets) == {"model", "mmproj"}
     assert assets["model"].dest.parent.name == "tonggu"
     assert assets["mmproj"].dest.parent == assets["model"].dest.parent
-    assert assets["model"].url.startswith("https://huggingface.co/nakamura196/tonggu-ocr-gguf/")
-    assert assets["mmproj"].url.startswith("https://huggingface.co/nakamura196/tonggu-ocr-gguf/")
+    assert assets["model"].url.startswith("https://huggingface.co/nakamura196/tonggu-ocr-gguf/resolve/")
+    assert assets["mmproj"].url.startswith("https://huggingface.co/nakamura196/tonggu-ocr-gguf/resolve/")
+    assert "/resolve/main/" not in assets["model"].url
+    assert "/resolve/main/" not in assets["mmproj"].url
+    assert len(tonggu_assets.GGUF_REV) == 40
     assert assets["model"].approx_bytes > 0
     assert assets["mmproj"].approx_bytes > 0
 

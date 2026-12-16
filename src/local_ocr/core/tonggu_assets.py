@@ -14,7 +14,8 @@ from pathlib import Path
 from .assets import Asset
 from .paths import data_dir
 
-GGUF_REPO = "https://huggingface.co/nakamura196/tonggu-ocr-gguf/resolve/main"
+GGUF_REV = "44d99fdaade923d945f373704b820ae4c97ad04b"
+GGUF_REPO = f"https://huggingface.co/nakamura196/tonggu-ocr-gguf/resolve/{GGUF_REV}"
 
 
 def _dir() -> Path:

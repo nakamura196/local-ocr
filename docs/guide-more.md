@@ -49,6 +49,7 @@ URL をコピーしてから「IIIF マニフェスト」を押すと、コピ�
 | NDLOCR Lite（v2.0） | 日本語 | 近代資料の活字・手書き | 157MB |
 | PP-OCRv6 medium | 中国語・英語・日本語。ラテン文字の言語 | 活字。速い | 139MB |
 | PaddleOCR-VL | 中国語・日本語・英語ほか多数 | 漢籍・多言語、縦書き | 1.8GB |
+| TongGuOCR | 漢籍・古文書 | 写本・異体字、縦書き・割注 | 1.7GB |
 | Yigdzin-1 | チベット語 | チベット語の資料 | 1.7GB |
 
 ![設定の読む道具](images/guide/settings.jpg)
@@ -101,6 +102,7 @@ for image in sorted(folder.iterdir()):
 | 名前 | 読む道具 |
 | --- | --- |
 | `paddle-vl` | PaddleOCR-VL |
+| `tonggu-ocr` | TongGuOCR |
 | `ndl-koten-lite` | NDL古典籍OCR Lite |
 | `ndl-lite` | NDLOCR Lite |
 | `ppocrv6-medium` | PP-OCRv6 medium |
