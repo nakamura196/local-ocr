@@ -21,6 +21,12 @@ Downloaded recognition models are kept, so you don't need to fetch them again.
 
 Dates are in Japan time.
 
+### 0.1.14 (17 December 2026)
+
+- Added "TongGuOCR (historical Chinese)" as a recognition engine. It excels at historical manuscripts, variant glyphs, vertical text, and interlinear annotations. Download it in Settings (about 1.7 GB).
+- Added automatic fallback font rendering (Jigmo2) downloaded alongside TongGuOCR so Unicode CJK Extension B–F variant glyphs display properly instead of placeholder boxes.
+- Added an OS-native screen capture shortcut hint on the landing screen.
+
 ### 0.1.13 (15 December 2026)
 
 - Updated "NDLOCR Lite (modern print)" to the latest v2.0.0 models (released November 2026), improving handwritten text and tatechuyoko recognition. If you downloaded NDLOCR Lite in 0.1.12 or earlier, download it again in Settings (about 157 MB).
