@@ -3,7 +3,7 @@ Local OCR — attribution for bundled and downloaded components
 
 このファイルは 3 つに分かれています。
 
-  A. 読む道具（モデル）— NDL 2 種、PaddleOCR-VL、PP-OCR、Yigdzin-1、PhotiLines_v2
+  A. 読む道具（モデル）— NDL 2 種、PaddleOCR-VL、PP-OCR、TongGuOCR、Yigdzin-1、PhotiLines_v2
   B. 同梱する実行ファイル — llama.cpp、LLVM OpenMP
   C. 配布物（.app / .msix）に入る Python の依存
 
@@ -106,6 +106,34 @@ PP-OCR  (PaddlePaddle)
   - src/local_ocr/ppocr/ は、公式の PaddleOCR 3.x（Apache-2.0）の前処理・後処理の
     手順を、numpy と onnxruntime で書き直したものです。どこを変えたかは
     src/local_ocr/ppocr/__init__.py に書いてあります。
+
+--------------------------------------------------------------------
+TongGuOCR  (SCUT-DLVCLab / Huawei Technologies)
+--------------------------------------------------------------------
+
+「読む道具」のうち TongGuOCR (tonggu-ocr) のモデル (.gguf) は、初回に
+次から取得します。**同梱はしていません。**
+
+  https://huggingface.co/nakamura196/tonggu-ocr-gguf
+
+  元モデル: https://huggingface.co/jzzh2004/TongGuOCR
+  論文:     https://arxiv.org/abs/2608.07917
+  Licensed under the Apache License, Version 2.0
+  https://www.apache.org/licenses/LICENSE-2.0
+
+  土台モデル: https://huggingface.co/zai-org/GLM-OCR
+  Licensed under the MIT License
+
+**Yigdzin-1 と同じく、GGUF に変換したのは配っている当人ではなく、
+このプロジェクトです。** 元モデルは `safetensors` (FP32) のみで配布
+されていたため、Apache-2.0 の条件に従い llama.cpp の変換スクリプト
+(`convert_hf_to_gguf.py` と `llama-quantize`) で GGUF へ変換しています。
+
+  - 元モデルのモデルカードに `license: apache-2.0`、リポジトリ直下に
+    Apache-2.0 の `LICENSE` があることを 2026-12-14 に確認しています。
+  - 元モデルの `config.json` に残っていた `num_nextn_predict_layers: 1`
+    （実際の重みファイルには該当層が存在しない）を `0` に調整してから
+    変換しています。推論側の挙動は変えていません。
 
 --------------------------------------------------------------------
 Yigdzin-1  (Buddhist Digital Resource Center)

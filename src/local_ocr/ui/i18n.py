@@ -510,6 +510,14 @@ _STRINGS: dict[str, tuple[str, str]] = {
         "初回だけ 1.8GB ほど取得します。版面ごと読み、縦書きにも向きます。",
         "Downloads about 1.8GB the first time. Reads a whole page, including vertical text.",
     ),
+    "engine.tonggu-ocr.label": (
+        "TongGuOCR（漢籍・写本）",
+        "TongGuOCR (historical Chinese)",
+    ),
+    "engine.tonggu-ocr.note": (
+        "初回だけ 1.7GB ほど取得します。写本や異体字に強く、縦書き・割注も読みます。",
+        "Downloads about 1.7GB the first time. Strong on manuscripts, variant glyphs, and vertical text.",
+    ),
     "engine.yigdzin.label": ("Yigdzin-1（チベット語）", "Yigdzin-1 (Tibetan)"),
     "engine.yigdzin.note": (
         "初回だけ 1.7GB ほど取得します。行を見つけてから読みます。",

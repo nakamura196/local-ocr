@@ -15,6 +15,7 @@ from .ndl import NdlKotenLiteEngine, NdlLiteEngine
 from .paddle_vl import PaddleVLEngine
 from .ppocr import MODELS as PPOCR_MODELS
 from .ppocr import PpocrEngine
+from .tonggu import TongGuEngine
 from .yigdzin import YigdzinEngine
 
 __all__ = [
@@ -37,6 +38,7 @@ _ALL: list[Callable[[], Engine]] = [
     NdlLiteEngine,
     *[partial(PpocrEngine, model) for model in PPOCR_MODELS],
     PaddleVLEngine,
+    TongGuEngine,
     YigdzinEngine,
 ]
 
