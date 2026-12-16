@@ -13,9 +13,9 @@ footer: "お問い合わせ: nakamura.satoru@mail.u-tokyo.ac.jp"
 
 <div style="position:relative;padding-bottom:62.5%;height:0;overflow:hidden;margin:1em 0"><iframe src="https://www.youtube-nocookie.com/embed/qaLAR2l7FPI" title="基本の使い方" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
 
-## 1. 画像を開いて読む
+## 1. 画像・PDF を開いて読む
 
-最初の画面で「画像を選ぶ」を押し、読みたい画像を開きます。開くとすぐに読み始めます。
+最初の画面で「画像を選ぶ」を押し、読みたい画像や PDF ファイルを開きます。開くとすぐに読み始めます（複数ページの PDF は、自動でページの束として開きます）。
 アプリを開いて最初に読むときだけ、準備に少し時間がかかります。
 
 左に画像、右に読み取った文字が 1 行ずつ出ます。いちばん下には、行の数・文字の数・かかった時間が出ます。
@@ -37,6 +37,10 @@ footer: "お問い合わせ: nakamura.satoru@mail.u-tokyo.ac.jp"
 
 - **テキスト（.txt）**: 文字だけ
 - **TEI/XML（.xml）**: 画像とのつながりも残す。翻刻の編集に使う形式です
+- **透明テキスト付き PDF（.pdf）**: 元の画像に、見えない文字の層を重ねた検索できる PDF（縦書き・横書き両対応）
+- **JSON（.json）**: 行ごとの文字と位置・読み順のデータ（NDLOCR-Lite と同じ形式）
+- **NDL 形式 XML（.xml）**: 国立国会図書館の OCR 形式（`<OCRDATASET>`）の XML
+- **可視化画像（.png）**: 元の画像に認識枠と行番号を重ねた確認用の画像
 
 ![保存の一覧](images/guide/save-menu.jpg)
 

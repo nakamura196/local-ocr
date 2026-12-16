@@ -28,6 +28,7 @@ Choose the recognition engine to match the material.
 
 ### News
 
+- 15 Dec 2026 [Direct PDF input, searchable PDF and new export formats, and NDLOCR Lite v2.0.0](news/2026-12-15-v0113-en.html) (with video)
 - 16 Oct 2026 [The compare screen now highlights where engines disagree](news/2026-10-16-compare-diff-en.html) (with video)
 - 16 Oct 2026 [PP-OCRv6 added as a recognition engine](news/2026-10-16-ppocrv6-en.html)
 
@@ -58,8 +59,8 @@ The narration and captions are in Japanese.
 
 ### What it does
 
-- **Input**: image files, the clipboard, a folder of page images, or a [IIIF](https://iiif.io/) manifest URL
-- **Output**: plain text (`.txt`) or TEI/XML (`.xml`)
+- **Input**: image files, PDF files (multi-page supported), the clipboard, a folder (images and PDFs), or a [IIIF](https://iiif.io/) manifest URL
+- **Output**: plain text (`.txt`), TEI/XML (`.xml`), searchable PDF (`.pdf`), JSON (`.json`), NDL XML (`.xml`), or visualized images (`.png`)
 - **Compare**: run two engines over the same page and read the results side by side, with the characters where they disagree highlighted
 - Japanese and English interface, light and dark
 
