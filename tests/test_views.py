@@ -76,6 +76,45 @@ def test_the_landing_screen_builds(ctx: FakeCtx):
     assert isinstance(LandingView(ctx).build(), ft.Control)
 
 
+def _walk_controls(root: ft.Control):
+    yield root
+    for attr in ("content", "leading", "trailing", "title"):
+        child = getattr(root, attr, None)
+        if isinstance(child, ft.Control):
+            yield from _walk_controls(child)
+    for attr in ("controls", "actions"):
+        children = getattr(root, attr, None)
+        if isinstance(children, list):
+            for child in children:
+                if isinstance(child, ft.Control):
+                    yield from _walk_controls(child)
+
+
+@pytest.mark.parametrize(
+    ("platform", "expected_capture", "expected_paste_tip"),
+    [
+        ("darwin", "⌘⇧⌃4", "⌘V"),
+        ("win32", "Win+Shift+S", "Ctrl+V"),
+    ],
+)
+def test_landing_capture_hint_matches_platform(
+    monkeypatch,
+    platform: str,
+    expected_capture: str,
+    expected_paste_tip: str,
+):
+    monkeypatch.setattr(prefs, "load", dict)
+    monkeypatch.setattr(sys, "platform", platform)
+    root = LandingView(FakeCtx(AppState())).build()
+    controls = list(_walk_controls(root))
+
+    texts = [c.value for c in controls if isinstance(c, ft.Text) and isinstance(c.value, str)]
+    assert any(expected_capture in text for text in texts)
+
+    tooltips = [getattr(c, "tooltip", None) for c in controls]
+    assert expected_paste_tip in tooltips
+
+
 def test_the_settings_screen_builds(ctx: FakeCtx):
     """読む道具・ほかの道具に開く窓口・IIIF の置き場が、1 つの画面に同居する。
 

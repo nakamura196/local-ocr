@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import sys
 from typing import TYPE_CHECKING
 
 import flet as ft
@@ -29,6 +30,8 @@ class LandingView:
         self.engine_state = ft.Container()
 
     def build(self) -> ft.Control:
+        is_mac = sys.platform == "darwin"
+        capture_hint_key = "landing.capture_hint.mac" if is_mac else "landing.capture_hint.other"
         drop = ft.Container(
             content=ft.Column(
                 [
@@ -45,13 +48,13 @@ class LandingView:
                             ft.FilledButton(
                                 t("landing.pick"),
                                 icon=ft.Icons.IMAGE_OUTLINED,
-                                tooltip="⌘O",
+                                tooltip="⌘O" if is_mac else "Ctrl+O",
                                 on_click=lambda _: self.ctx.pick_image(),
                             ),
                             ft.OutlinedButton(
                                 t("landing.paste"),
                                 icon=ft.Icons.CONTENT_PASTE,
-                                tooltip="⌘V",
+                                tooltip="⌘V" if is_mac else "Ctrl+V",
                                 on_click=lambda _: self.ctx.paste_image(),
                             ),
                             ft.OutlinedButton(
@@ -69,7 +72,8 @@ class LandingView:
                         spacing=10,
                         wrap=True,
                     ),
-                    ft.Container(height=10),
+                    theme.muted(t(capture_hint_key), 12),
+                    ft.Container(height=6),
                     theme.chip(
                         ft.Icons.LOCK_OUTLINE,
                         t("landing.privacy"),
