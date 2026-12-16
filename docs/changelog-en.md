@@ -14,8 +14,8 @@ nav:
 footer: "Contact: nakamura.satoru@mail.u-tokyo.ac.jp"
 ---
 
-The Windows version is updated automatically by the Microsoft Store.
-The Mac version is not. Download the new version from [Releases](https://github.com/nakamura196/local-ocr/releases/latest) and replace the old one in your Applications folder.
+The Windows version (Microsoft Store) and the Mac [App Store](https://apps.apple.com/app/id6829376468) version are updated automatically by the store.
+The Mac version downloaded from [Releases](https://github.com/nakamura196/local-ocr/releases/latest) (`.dmg`) is not. Download the new version and replace the old one in your Applications folder.
 Downloaded recognition models are kept, so you don't need to fetch them again.
 {: .point }
 
