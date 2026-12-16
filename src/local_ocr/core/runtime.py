@@ -36,12 +36,14 @@ class Runtime:
         missing: Callable[[], list[Asset]],
         port_pref_key: str = "port",
         default_port: int = DEFAULT_PORT,
+        extra_args: tuple[str, ...] = (),
     ) -> None:
         self._model_path = model_path
         self._mmproj_path = mmproj_path
         self._missing = missing
         self._port_pref_key = port_pref_key
         self._default_port = default_port
+        self._extra_args = extra_args
         self._proc: subprocess.Popen[str] | None = None
         # 同じポートで既に動いているものを借りているか。前の版のアプリや、
         # もう 1 つ開いたこのアプリが立てたサーバがこれにあたる。
@@ -124,6 +126,7 @@ class Runtime:
                 # どの頁からでも投げられる状態になる。ほかの道具は窓口
                 # (core/gateway.py) を通して使うので、ここは誰も通さない。
                 "--cors-origins", bridge.DENY_ALL,
+                *self._extra_args,
             ]
             # アプリが kill されても残らない形で立てる(core/child.py)。
             self._proc = child.spawn(cmd)
