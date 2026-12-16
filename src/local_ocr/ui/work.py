@@ -91,7 +91,7 @@ class WorkView:
             expand=True,
             border=ft.InputBorder.NONE,
             text_size=14,
-            text_style=ft.TextStyle(height=1.7),
+            text_style=ft.TextStyle(height=1.7, font_family_fallback=theme.OCR_FONT_FALLBACK),
             content_padding=ft.Padding.symmetric(horizontal=16, vertical=12),
             on_change=self._on_text_edit,
         )
@@ -725,7 +725,13 @@ class WorkView:
                         ),
                         width=26,
                     ),
-                    ft.Text(text, size=13, expand=True, selectable=True),
+                    ft.Text(
+                        text,
+                        size=13,
+                        expand=True,
+                        selectable=True,
+                        font_family_fallback=theme.OCR_FONT_FALLBACK,
+                    ),
                     # **1 行だけ持ち出せるようにする。** 校正は 1 行ずつ直すので、
                     # 全文をコピーして要る所を探す手間をここで省く。
                     ft.IconButton(

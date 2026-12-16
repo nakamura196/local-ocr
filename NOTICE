@@ -134,6 +134,10 @@ TongGuOCR  (SCUT-DLVCLab / Huawei Technologies)
   - 元モデルの `config.json` に残っていた `num_nextn_predict_layers: 1`
     （実際の重みファイルには該当層が存在しない）を `0` に調整してから
     変換しています。推論側の挙動は変えていません。
+  - 拡張漢字（Unicode Plane 2: Ext-B〜F, I）を画面に表示するための
+    フォールバックフォントとして、Jigmo（字雲）の `Jigmo2.ttf`
+    （https://kamichikoichi.github.io/jigmo/、CC0 1.0 パブリックドメイン）を
+    初回に同じリポジトリから取得します。アプリ本体には同梱していません。
 
 --------------------------------------------------------------------
 Yigdzin-1  (Buddhist Digital Resource Center)

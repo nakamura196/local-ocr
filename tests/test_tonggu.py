@@ -20,16 +20,20 @@ from local_ocr.engines.yigdzin import DEFAULT_PORT as YIGDZIN_PORT
 
 def test_assets_layout_and_urls():
     assets = {a.key: a for a in tonggu_assets.required()}
-    assert set(assets) == {"model", "mmproj"}
+    assert set(assets) == {"model", "mmproj", "font"}
     assert assets["model"].dest.parent.name == "tonggu"
     assert assets["mmproj"].dest.parent == assets["model"].dest.parent
+    assert assets["font"].dest == tonggu_assets.font_path()
     assert assets["model"].url.startswith("https://huggingface.co/nakamura196/tonggu-ocr-gguf/resolve/")
     assert assets["mmproj"].url.startswith("https://huggingface.co/nakamura196/tonggu-ocr-gguf/resolve/")
+    assert assets["font"].url.startswith("https://huggingface.co/nakamura196/tonggu-ocr-gguf/resolve/")
     assert "/resolve/main/" not in assets["model"].url
     assert "/resolve/main/" not in assets["mmproj"].url
+    assert "/resolve/main/" not in assets["font"].url
     assert len(tonggu_assets.GGUF_REV) == 40
     assert assets["model"].approx_bytes > 0
     assert assets["mmproj"].approx_bytes > 0
+    assert assets["font"].approx_bytes > 0
 
 
 def test_registered_and_distinct_port():

@@ -8,8 +8,14 @@ from __future__ import annotations
 
 import flet as ft
 
-from ..core import prefs
+from ..core import prefs, tonggu_assets
 from .i18n import t
+
+# 拡張漢字（Unicode Plane 2: Ext-B〜F, I）を豆腐にしないためのフォールバックフォント。
+# 普段の日本語や通常漢字は OS 標準フォントのまま描画され、グリフが無い拡張漢字だけ
+# Jigmo2.ttf（CC0 1.0、TongGuOCR 初回取得時に data_dir()/tonggu/ へ保存）で補う。
+CJK_FONT_FAMILY = "Jigmo2"
+OCR_FONT_FALLBACK = [CJK_FONT_FAMILY]
 
 # 余白と角。画面をまたいで同じ値を使う。
 PAD = 24
@@ -51,10 +57,22 @@ DIFF_STYLE = ft.TextStyle(
     decoration=ft.TextDecoration.UNDERLINE,
     decoration_color=ft.Colors.ORANGE,
     decoration_thickness=2,
+    font_family_fallback=OCR_FONT_FALLBACK,
 )
 
 
+def register_fonts(page: ft.Page) -> None:
+    """手元に取得済みの拡張漢字フォントがあれば Flet へ登録する。"""
+    path = tonggu_assets.font_path()
+    if path.is_file():
+        fonts = dict(page.fonts or {})
+        if fonts.get(CJK_FONT_FAMILY) != str(path):
+            fonts[CJK_FONT_FAMILY] = str(path)
+            page.fonts = fonts
+
+
 def setup(page: ft.Page) -> None:
+    register_fonts(page)
     page.theme = ft.Theme(color_scheme_seed=SEED, scrollbar_theme=SCROLLBAR)
     page.dark_theme = ft.Theme(color_scheme_seed=SEED, scrollbar_theme=SCROLLBAR)
     page.theme_mode = theme_mode()

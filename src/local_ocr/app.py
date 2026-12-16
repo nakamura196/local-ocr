@@ -84,6 +84,9 @@ class App:
     def go(self, name: str) -> None:
         if name == "settings":
             self._previous = self.current or "landing"
+        if name == "work":
+            # 設定画面で TongGuOCR を初回取得した直後にも、再起動なしで拡張漢字を出す。
+            theme.register_fonts(self.page)
         self.current = name
         self.view = _VIEWS[name](self)
         self.body.content = self.view.build()

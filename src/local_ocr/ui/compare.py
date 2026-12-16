@@ -187,7 +187,13 @@ def _text(text: str, bad: set[int], start: int) -> ft.Text:
     白黒で刷るときのため)。色は theme の名前から取るので、明暗どちらでも読める。
     """
     if not bad:
-        return ft.Text(text, size=13, expand=True, selectable=True)
+        return ft.Text(
+            text,
+            size=13,
+            expand=True,
+            selectable=True,
+            font_family_fallback=theme.OCR_FONT_FALLBACK,
+        )
     spans: list[ft.TextSpan] = []
     i = 0
     while i < len(text):
@@ -197,4 +203,10 @@ def _text(text: str, bad: set[int], start: int) -> ft.Text:
             j += 1
         spans.append(ft.TextSpan(text[i:j], style=theme.DIFF_STYLE if flag else None))
         i = j
-    return ft.Text(spans=spans, size=13, expand=True, selectable=True)
+    return ft.Text(
+        spans=spans,
+        size=13,
+        expand=True,
+        selectable=True,
+        font_family_fallback=theme.OCR_FONT_FALLBACK,
+    )
