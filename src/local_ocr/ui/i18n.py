@@ -32,6 +32,14 @@ _STRINGS: dict[str, tuple[str, str]] = {
     "landing.paste": ("貼り付け", "Paste"),
     "landing.folder": ("フォルダ", "Folder"),
     "landing.iiif": ("IIIF マニフェスト", "IIIF manifest"),
+    "landing.capture_hint.mac": (
+        "画面の一部を切り取って読む: ⌘⇧⌃4 でコピーして、⌘V で貼り付け",
+        "Capture part of the screen: copy with ⌘⇧⌃4, then paste with ⌘V",
+    ),
+    "landing.capture_hint.other": (
+        "画面の一部を切り取って読む: Win+Shift+S でコピーして、Ctrl+V で貼り付け",
+        "Capture part of the screen: copy with Win+Shift+S, then paste with Ctrl+V",
+    ),
     "landing.privacy": ("画像はこのパソコンから出ません", "Images never leave this computer"),
     "landing.resume": ("前回の続き: {source}", "Last time: {source}"),
     "landing.resume.forget": ("この記録を消す", "Forget this"),
