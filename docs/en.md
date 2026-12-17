@@ -28,9 +28,9 @@ Choose the recognition engine to match the material.
 
 ### News
 
+- 16 Dec 2026 [TongGuOCR added for classical Chinese manuscripts, with extended CJK font support](news/2026-12-16-v0114-en.html) (with video)
 - 15 Dec 2026 [Direct PDF input, searchable PDF and new export formats, and NDLOCR Lite v2.0.0](news/2026-12-15-v0113-en.html) (with video)
 - 16 Oct 2026 [The compare screen now highlights where engines disagree](news/2026-10-16-compare-diff-en.html) (with video)
-- 16 Oct 2026 [PP-OCRv6 added as a recognition engine](news/2026-10-16-ppocrv6-en.html)
 
 [All news](news-en.html)
 
