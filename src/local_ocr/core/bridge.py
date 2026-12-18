@@ -29,11 +29,18 @@ if TYPE_CHECKING:  # 実行時には取り込まない(runtime.py がこちら�
     from .runtime import Runtime
 
 # 校正の画面(TEI/IIIF エディタ)からしか呼べないようにしている。
-# エディタは 2026-09 に vercel.app から ldas.jp へ移った。旧 URL は転送に切り替わる
-# までのあいだ使われるので、並べて持つ。
-EDITOR_ORIGIN = "https://tei-editor.ldas.jp"
+# エディタは 2026-09 に vercel.app から tei-editor.ldas.jp へ、2026-12 に名前を
+# Utsushi に変えて utsushi.ldas.jp へ移った。前の URL も並べて持つ。
+EDITOR_ORIGIN = "https://utsushi.ldas.jp"
+LDAS_EDITOR_ORIGIN = "https://tei-editor.ldas.jp"
 OLD_EDITOR_ORIGIN = "https://tei-iiif-editor.vercel.app"
-DEFAULT_ORIGINS = (EDITOR_ORIGIN, OLD_EDITOR_ORIGIN)
+DEFAULT_ORIGINS = (EDITOR_ORIGIN, LDAS_EDITOR_ORIGIN, OLD_EDITOR_ORIGIN)
+
+# 引っ越しごとの (済んだ印の設定名, 新しい URL, それより前の URL)。古い順。
+_EDITOR_MOVES = (
+    ("editor_moved_to_ldas", LDAS_EDITOR_ORIGIN, (OLD_EDITOR_ORIGIN,)),
+    ("editor_moved_to_utsushi", EDITOR_ORIGIN, (LDAS_EDITOR_ORIGIN, OLD_EDITOR_ORIGIN)),
+)
 
 # 誰も名乗れない相手。`.invalid` は RFC 2606 で予約されていて、どの頁の出どころにも
 # ならない。「全部断る」を、空文字や `*` ではなくこれで表す。
@@ -65,20 +72,31 @@ def allowed_origins() -> list[str]:
 
 
 def _follow_editor_move(origins: list[str]) -> list[str]:
-    """エディタの引っ越しに、保存済みの一覧を 1 度だけ追いつかせる。
+    """エディタの引っ越しに、保存済みの一覧を引っ越しごとに 1 度だけ追いつかせる。
 
     前の版は旧 URL を一覧に書き込んで保存している。そのままだと新しい URL の
     エディタから繋げない(403)。旧 URL を持っている人にだけ新しい URL を足す。
     **足すのは 1 度だけ。** そのあと利用者が外したら、外したままにする。
     """
-    if prefs.get("editor_moved_to_ldas"):
-        return origins
-    if OLD_EDITOR_ORIGIN in origins and EDITOR_ORIGIN not in origins:
-        origins = [EDITOR_ORIGIN, *origins]
-        prefs.save(origins=origins, editor_moved_to_ldas=True)
-    elif OLD_EDITOR_ORIGIN in origins or EDITOR_ORIGIN in origins:
-        prefs.save(editor_moved_to_ldas=True)
+    for done, new, olds in _EDITOR_MOVES:
+        if prefs.get(done):
+            continue
+        if new in origins:
+            prefs.save(**{done: True})
+        elif any(old in origins for old in olds):
+            origins = [new, *origins]
+            prefs.save(origins=origins, **{done: True})
     return origins
+
+
+def _save_choice(origins: list[str]) -> None:
+    """利用者が画面で選んだ一覧を残す。引っ越しの追いつきは済んだことにする。
+
+    画面の一覧には新しい URL がもう出ている。印を付けておかないと、既定のまま
+    使っていた人が新しい URL を外したとき、次に読むときに足し戻してしまう。
+    """
+    set_allowed_origins(origins)
+    prefs.save(**{done: True for done, _, _ in _EDITOR_MOVES})
 
 
 def set_allowed_origins(values: list[str]) -> None:
@@ -199,7 +217,7 @@ class Bridge:
     def add_origin(self, origin: str) -> None:
         if origin in self.origins:
             return
-        set_allowed_origins([*self.origins, origin])
+        _save_choice([*self.origins, origin])
 
     def remove_origin(self, origin: str) -> None:
-        set_allowed_origins([v for v in self.origins if v != origin])
+        _save_choice([v for v in self.origins if v != origin])

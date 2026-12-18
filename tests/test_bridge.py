@@ -55,6 +55,7 @@ def test_a_saved_old_editor_url_gains_the_new_one():
     bridge.set_allowed_origins([bridge.OLD_EDITOR_ORIGIN, "http://localhost:3000"])
     assert bridge.allowed_origins() == [
         bridge.EDITOR_ORIGIN,
+        bridge.LDAS_EDITOR_ORIGIN,
         bridge.OLD_EDITOR_ORIGIN,
         "http://localhost:3000",
     ]
@@ -64,7 +65,32 @@ def test_a_saved_old_editor_url_gains_the_new_one():
 
 def test_the_launch_script_old_editor_url_gains_the_new_one():
     prefs.save(origin=bridge.OLD_EDITOR_ORIGIN)
-    assert bridge.allowed_origins() == [bridge.EDITOR_ORIGIN, bridge.OLD_EDITOR_ORIGIN]
+    assert bridge.allowed_origins() == list(bridge.DEFAULT_ORIGINS)
+
+
+def test_a_list_that_already_followed_the_first_move_gains_utsushi():
+    """0.1.5〜0.1.14 は tei-editor.ldas.jp を足し、済んだ印を付けて保存している。"""
+    prefs.save(
+        origins=[bridge.LDAS_EDITOR_ORIGIN, "https://example.com"], editor_moved_to_ldas=True
+    )
+    expected = ["https://utsushi.ldas.jp", bridge.LDAS_EDITOR_ORIGIN, "https://example.com"]
+    assert bridge.allowed_origins() == expected
+    assert prefs.get("origins") == expected
+
+
+def test_utsushi_added_by_hand_is_not_doubled():
+    mine = [bridge.LDAS_EDITOR_ORIGIN, bridge.EDITOR_ORIGIN]
+    prefs.save(origins=mine, editor_moved_to_ldas=True)
+    assert bridge.allowed_origins() == mine
+
+
+def test_removing_a_default_page_keeps_it_removed():
+    """既定のまま使っていた人が外したものを、引っ越しの追いつきで足し戻さない。"""
+    b = bridge.Bridge(_FakeRuntime())
+    b.remove_origin(bridge.EDITOR_ORIGIN)
+    assert b.origins == [bridge.LDAS_EDITOR_ORIGIN, bridge.OLD_EDITOR_ORIGIN]
+    b.remove_origin(bridge.LDAS_EDITOR_ORIGIN)
+    assert b.origins == [bridge.OLD_EDITOR_ORIGIN]
 
 
 def test_the_new_editor_url_is_added_only_once():
@@ -82,7 +108,7 @@ def test_a_list_without_the_editor_is_left_alone():
 
 def test_the_default_is_the_proofreading_page():
     assert bridge.allowed_origins() == list(bridge.DEFAULT_ORIGINS)
-    assert bridge.allowed_origins()[0] == "https://tei-editor.ldas.jp"
+    assert bridge.allowed_origins()[0] == "https://utsushi.ldas.jp"
 
 
 @pytest.mark.parametrize(

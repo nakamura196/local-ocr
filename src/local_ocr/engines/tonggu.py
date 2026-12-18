@@ -29,9 +29,12 @@ PORT_PREF_KEY = "port_tonggu"
 DEFAULT_PORT = 8083
 PROMPT = "Text Recognition:"
 
-# TongGuOCR が出力する 24 種類の行間関係トークン（`<left|far_up>`, `<right|down>`,
-# `<left|up>` 等）。公式仕様どおり各トークンを改行に置き換えて読みやすく整える。
-_RELATION_TOKEN = re.compile(r"<[a-z_]+\|[a-z_]+>")
+# TongGuOCR が出力する 24 種類の行間関係トークン。左右と上下の組（`<left|far_up>` 等）が
+# 16 種類、片側だけ（`<left>`, `<far_down>` 等）が 8 種類で、GGUF の語彙と 1 対 1 で合う。
+# どれも改行に置き換えて読みやすく整える。
+_RELATION_TOKEN = re.compile(
+    r"<(?:far_)?(?:(?:left|right)(?:\|(?:far_)?(?:up|down))?|up|down)>"
+)
 # `--special` 有効時に末尾等へ混ざり得る制御トークン（`<|endoftext|>` 等）は落とす。
 _CONTROL_TOKEN = re.compile(r"<\|[^|>]*\|>")
 
