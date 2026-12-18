@@ -58,6 +58,20 @@ def test_format_output_replaces_relation_tokens():
     )
 
 
+def test_format_output_replaces_every_relation_token_in_the_vocabulary():
+    """GGUF の語彙にある 24 種類。片側だけの 8 種類が本文に残っていた。"""
+    xs = ("left", "right", "far_left", "far_right")
+    ys = ("up", "down", "far_up", "far_down")
+    tokens = [*xs, *ys, *(f"{x}|{y}" for x in xs for y in ys)]
+    assert len(tokens) == 24
+    for token in tokens:
+        assert format_output(f"顰<{token}>毗") == "顰\n毗", token
+
+
+def test_format_output_leaves_other_angle_brackets():
+    assert format_output("甲<note>乙<a|b>丙") == "甲<note>乙<a|b>丙"
+
+
 def test_format_output_handles_empty_and_plain_text():
     assert format_output("") == ""
     assert format_output("  生若有色若無色若有想若無想  ") == "生若有色若無色若有想若無想"
