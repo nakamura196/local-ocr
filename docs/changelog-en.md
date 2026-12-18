@@ -21,6 +21,11 @@ Downloaded recognition models are kept, so you don't need to fetch them again.
 
 Dates are in Japan time.
 
+### 0.1.15 (19 December 2026)
+
+- Fixed TongGuOCR (historical Chinese) results sometimes containing leftover position marks such as `<left>` and `<down>`. They are now turned into line breaks, like the other position marks.
+- The new address of the TEI/IIIF editor Utsushi (`https://utsushi.ldas.jp`) is now included by default under "Pages allowed to connect" in "Let other tools use this". If you had allowed one of its former addresses, the new one is added automatically.
+
 ### 0.1.14 (17 December 2026)
 
 - Added "TongGuOCR (historical Chinese)" as a recognition engine. It excels at historical manuscripts, variant glyphs, vertical text, and interlinear annotations. Download it in Settings (about 1.7 GB).
