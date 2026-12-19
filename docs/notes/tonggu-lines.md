@@ -60,3 +60,26 @@ of 0.897 against the original, averaging gives 1.0.
 
 **Published.** The three ONNX files are at `nakamura196/tonggu-ocr-layout-onnx` on Hugging Face
 and `LAYOUT_REV` is set, so the mode is now offered to everyone.
+
+## 2026-12-19, later still: the built app, and App Nap
+
+**Checked.** A signed build of main (7f9eec4) with an empty settings folder fetched the three files from Hugging Face by
+itself, read a page with positions, and served the production site of Utsushi: six pages of 039-03 (34, 36, 46, 48, 49,
+50), one call per page, nothing to check on any of them. The way used until now had left 34, 46 and 48 out, and 36 at first.
+
+**Found: 3 to 5 times slower once the window is behind another one.** The same 10-line page took 7 s right after the
+start and 26 to 32 s half a minute later; the priority of the process had dropped from 47 to 4 (App Nap). Utsushi runs in
+the browser, so this is the normal case. Reading the text alone hardly suffers, as llama-server is a process of its own;
+the line detector runs in ours.
+
+**Change.** `core/awake.py` tells macOS that the user is waiting for as long as `reading.read` runs. From priority 4 the
+same page then takes 7 to 9 s, and the six pages 24 s each instead of 48 s.
+
+**Against the way used until now** (text, then PaddleOCR-VL for the positions), four pages in turn on a busy machine:
+66.8 s against 95.4 s on the first reading, 28.8 s against 52.1 s on the second, when llama-server has the images in its cache.
+So a page takes about 1.4 times as long.
+
+**Rejected for now.** Reading the single lines four at a time, as llama-server allows: the same result on three
+pages, but only 10 to 18 % faster. Passing `-NSAppSleepDisabled YES` to the app: it does not open its endpoint then.
+
+**Not checked.** Windows, which has its own way of slowing down background programs. The settings screen by hand.

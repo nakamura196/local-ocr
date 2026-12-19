@@ -26,7 +26,7 @@ from itertools import pairwise
 from PIL import Image, ImageStat
 
 from ..engines.base import Check, Engine, Line, Progress, Result
-from . import fetch
+from . import awake, fetch
 from .assets import Asset
 from .ocr import Runaway
 
@@ -194,6 +194,7 @@ def mode_for(engine: Engine, wanted: str | None) -> str:
     return wanted
 
 
+@awake.working()
 def read(
     engine: Engine,
     img: Image.Image,
