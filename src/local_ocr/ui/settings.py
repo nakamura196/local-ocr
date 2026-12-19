@@ -18,6 +18,7 @@ import flet as ft
 
 from ..core import bridge as bridge_core
 from ..core import fetch, iiif, reading
+from ..core.assets import Asset
 from ..core.bridge import Bridge
 from ..core.paths import data_dir
 from ..engines import Engine, runs_here
@@ -155,7 +156,7 @@ class SettingsView:
 
     def _sync_disk(self) -> None:
         used = sum(
-            a.size_on_disk() for e in self.state.engines for a in e.assets if a.fetched()
+            a.size_on_disk() for e in self.state.engines for a in reading.all_assets(e) if a.fetched()
         )
         self.disk.value = (
             t("settings.storage.used", size=fetch.human(used))
@@ -252,7 +253,7 @@ class EngineCard:
                 [
                     ft.Radio(
                         value=mode,
-                        label=f"{t('mode.' + mode)} — {t('mode.' + mode + '.detail')}",
+                        label=f"{t('mode.' + mode)} — {self._mode_detail(mode)}",
                         label_style=ft.TextStyle(size=12),
                     )
                     for mode in own
@@ -270,10 +271,27 @@ class EngineCard:
         mode = str(event.control.value or "")
         if mode in reading.modes(self.engine):
             self.view.state.set_mode(self.engine.id, mode)
+            # Some modes need files of their own. The label says so, with the size.
+            if self.engine.available() and not reading.mode_ready(self.engine, mode):
+                self.fetch()
+            else:
+                self.view.refresh()
+
+    def _mode_detail(self, mode: str) -> str:
+        extra = reading.mode_assets(self.engine, mode)
+        if not extra:
+            return t(f"mode.{mode}.detail")
+        size = fetch.human(fetch.total_bytes(extra))
+        return t(f"mode.{mode}.detail.{self.engine.id}", size=size)
+
+    def _wanted(self) -> list[Asset]:
+        """What the engine needs in the mode that is chosen now."""
+        mode = self.view.state.mode_of(self.engine)
+        return [*self.engine.assets, *reading.mode_assets(self.engine, mode)]
 
     # --- 表示の更新 -------------------------------------------------------
     def sync(self) -> None:
-        engine, assets = self.engine, list(self.engine.assets)
+        engine, assets = self.engine, self._wanted()
         here = runs_here(engine)
         fetched = here and all(a.fetched() for a in assets)
         size = fetch.human(fetch.total_bytes(assets)) if assets else ""
@@ -320,7 +338,7 @@ class EngineCard:
             self.page.update()
 
         try:
-            fetch.download_all(self.engine.assets, on_progress)
+            fetch.download_all(self._wanted(), on_progress)
             self.progress.plain(t("settings.fetch.done"))
         except Exception as exc:  # noqa: BLE001 - 画面に出して続けられるようにする
             self.progress.show(
@@ -335,7 +353,7 @@ class EngineCard:
 
     # --- 削除 -------------------------------------------------------------
     def confirm_remove(self) -> None:
-        size = fetch.human(sum(a.size_on_disk() for a in self.engine.assets))
+        size = fetch.human(sum(a.size_on_disk() for a in reading.all_assets(self.engine)))
         dialog = ft.AlertDialog(
             modal=True,
             title=ft.Text(t("settings.remove.title")),
@@ -358,7 +376,7 @@ class EngineCard:
             # 窓口は閉じない。ほかの道具は窓口から使い続けられ、消した道具を
             # 頼まれたときは窓口が「取得していません」と返す(`core/gateway.py`)。
             self.engine.shutdown()
-            for asset in self.engine.assets:
+            for asset in reading.all_assets(self.engine):
                 fetch.remove(asset)
             self.progress.plain(t("settings.remove.done"))
         except Exception as exc:  # noqa: BLE001 - 画面に出して続けられるようにする

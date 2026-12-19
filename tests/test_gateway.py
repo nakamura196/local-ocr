@@ -22,6 +22,7 @@ import pytest
 from PIL import Image
 
 from local_ocr.core import bridge, gateway, ocr, prefs
+from local_ocr.core.assets import Asset
 from local_ocr.engines.base import Line, Result
 
 EDITOR = "https://tei-iiif-editor.vercel.app"
@@ -192,6 +193,7 @@ def test_a_script_on_this_machine_needs_no_origin(served):
         "ready": True,
         "lines": True,
         "modes": ["text", "lines"],
+        "modes_ready": ["text", "lines"],
     }
 
 
@@ -294,3 +296,16 @@ def test_spotting_output_becomes_pixel_polygons():
     assert [t for t, _ in lines] == ["567892801234", "見相應受", "途中で切れた行"]
     assert lines[1][1] == [(0.0, 0.0), (2000.0, 0.0), (2000.0, 1000.0), (0.0, 1000.0)]
     assert lines[2][1] is None
+
+
+def test_a_mode_whose_files_are_missing_is_refused_not_fetched(served, tmp_path):
+    base, engine = served
+    extra = Asset(key="x", label="x", url="", dest=tmp_path / "x.onnx", approx_bytes=1)
+    engine.mode_assets = lambda mode: [extra] if mode == "lines" else []
+    status, _, body = _call(f"{base}/v1/ocr", {"image": _image(), "mode": "lines"})
+    assert (status, json.loads(body)["error"], json.loads(body)["mode"]) == (409, "not_fetched", "lines")
+    assert engine.seen == []
+    status, _, body = _call(f"{base}/v1/engines")
+    assert json.loads(body)["engines"][0]["modes_ready"] == ["text"]
+    status, _, _ = _call(f"{base}/v1/ocr", {"image": _image(), "mode": "text"})
+    assert status == 200
