@@ -56,3 +56,45 @@ def required() -> list[Asset]:
 
 def missing() -> list[Asset]:
     return [a for a in required() if not a.fetched()]
+
+
+# --- Line positions (optional) ----------------------------------------------
+#
+# The line detector of TongGuOCR (Apache-2.0), converted to ONNX by this project. Only
+# fetched by people who choose "With line positions", so it is not part of `required()`.
+
+LAYOUT_REPO = "https://huggingface.co/nakamura196/tonggu-ocr-layout-onnx"
+# The commit to fetch. If it were None the mode would be offered only where the files are
+# already in place (see `layout_offered`).
+LAYOUT_REV: str | None = "8c457b76f57d21f4edffb97c1a185be8f43f0b67"
+
+
+def layout_dir() -> Path:
+    return _dir() / "layout"
+
+
+def layout() -> list[Asset]:
+    d = layout_dir()
+    return [
+        Asset(
+            key=f"layout-{name}",
+            label="行を探す部分",
+            url=f"{LAYOUT_REPO}/resolve/{LAYOUT_REV}/{name}.onnx",
+            dest=d / f"{name}.onnx",
+            approx_bytes=size,
+        )
+        for name, size in (
+            ("features", 103_822_306),
+            ("box", 8_949_117),
+            ("mask", 10_494_202),
+        )
+    ]
+
+
+def layout_missing() -> list[Asset]:
+    return [a for a in layout() if not a.fetched()]
+
+
+def layout_offered() -> bool:
+    """Whether the files can be had: published, or already here."""
+    return LAYOUT_REV is not None or not layout_missing()

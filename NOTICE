@@ -139,6 +139,22 @@ TongGuOCR  (SCUT-DLVCLab / Huawei Technologies)
     （https://kamichikoichi.github.io/jigmo/、CC0 1.0 パブリックドメイン）を
     初回に同じリポジトリから取得します。アプリ本体には同梱していません。
 
+Line positions (src/local_ocr/tonggu/):
+
+  - The code is ported from https://github.com/jzzh2004/TongGuOCR (Apache-2.0). Each
+    file says where it comes from and what was changed. `align.py` and `pipeline.py`
+    are this project's own.
+  - The line detector is `layout/finetune_infer.pth` of the same model repository,
+    converted to ONNX by this project (features.onnx, box.onnx, mask.onnx). The weights
+    are unchanged. The Fourier transforms of its HorNet backbone are written as matrix
+    products so that it can be exported. Not bundled.
+  - The detector in turn builds on, per its THIRD_PARTY_NOTICES.md:
+      MMRotate, MMDetection, MMCV (OpenMMLab)                     Apache-2.0
+      OBBDetection (https://github.com/jbwang1997/OBBDetection)   Apache-2.0
+      Detectron2 (https://github.com/facebookresearch/detectron2) Apache-2.0
+      HorNet (https://github.com/raoyongming/HorNet)              MIT
+        Copyright (c) 2021 Yongming Rao
+
 --------------------------------------------------------------------
 Yigdzin-1  (Buddhist Digital Resource Center)
 --------------------------------------------------------------------

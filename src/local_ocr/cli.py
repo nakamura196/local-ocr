@@ -121,7 +121,7 @@ def _read(
         pct = f" {ratio * 100:.0f}%" if ratio is not None else ""
         _say(f"\r{label}{pct}", quiet, end="")
 
-    engine.prepare(on_progress)
+    reading.prepare(engine, mode, on_progress)
     _say("", quiet)
 
     pages: list[tei.Page] = []

@@ -12,6 +12,7 @@
 - `region` {x, y, w, h}(元の画像の画素)を付けると、その範囲だけ読む。枠は元の画像の座標で返る
 - `mode` は道具ごとの読み方(`/v1/engines` の `modes`、先頭が既定)。PaddleOCR-VL の
   "lines" は、行の位置・読む順の並べ替え・抜けの点検(`check` と `plain`)まで返す。
+  TongGuOCR の "lines" は専用の部品が要り、未取得なら 409(`modes_ready` に出ない)
   **画面の設定は見ない。** 呼び手が決める(同じ呼び出しが、画面の操作で変わらないように)
 - 前からの呼び方(`mode` 無し、`lines` は既定 true)は 0.1.5 のエディタが使っている。
   PaddleOCR-VL は "lines" で読むが点検はしない(待ち時間を変えない)。読みが崩れて
@@ -156,6 +157,9 @@ class Gateway:
                 "lines": True,
                 # 選べる読み方。先頭が既定。選べない道具は空。
                 "modes": list(reading.modes(e)),
+                # The ones that would be read right away. A mode may need files of its own
+                # (TongGuOCR "lines"); asking for it without them answers 409.
+                "modes_ready": [m for m in reading.modes(e) if reading.mode_ready(e, m)],
             }
             for e in self._engines()
             if runs_here(e)
@@ -195,6 +199,8 @@ class Gateway:
             mode = reading.mode_for(engine, wanted)
         except ValueError:
             return 400, {"error": "bad_mode", "modes": list(reading.modes(engine))}
+        if not reading.mode_ready(engine, mode):
+            return 409, {"error": "not_fetched", "engine": engine_id, "mode": mode}
         with self._lock(engine_id):
             started = time.monotonic()
             engine.prepare(lambda _msg, _frac: None)

@@ -127,6 +127,10 @@ _STRINGS: dict[str, tuple[str, str]] = {
         "行ごとの枠と読む順を付けます。文字だけでも読んでくらべ、抜けがあれば知らせます（時間は 2 倍ほど）。",
         "Adds a box and reading order to each line. Also reads text only to compare, and tells you if lines went missing (about twice as long).",
     ),
+    "mode.lines.detail.tonggu-ocr": (
+        "行を探してから読み、行ごとの枠を付けます。はじめに {size} を取得します（時間は 2〜3 倍）。",
+        "Finds the lines first, then adds a box to each. Downloads {size} once (takes two to three times as long).",
+    ),
     "mode.layout": ("版面から行を探して読む", "Find the lines, then read"),
     "mode.layout.detail": ("ページ全体を読むときはこちらです。", "Use this for whole pages."),
     "mode.line": ("1 行として読む", "Read as one line"),

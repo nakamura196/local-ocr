@@ -1159,7 +1159,9 @@ class WorkView:
         done = failed = 0
         try:
             try:
-                await asyncio.to_thread(engine.prepare, on_progress)
+                await asyncio.to_thread(
+                    reading.prepare, engine, self.state.mode_of(engine), on_progress
+                )
             except Exception as exc:  # noqa: BLE001 - 画面に出して続けられるようにする
                 traceback.print_exc()
                 report = status.explain(exc)
@@ -1340,7 +1342,9 @@ class WorkView:
 
         started = time.monotonic()
         try:
-            await asyncio.to_thread(engine.prepare, on_progress)
+            await asyncio.to_thread(
+                reading.prepare, engine, self.state.mode_of(engine), on_progress
+            )
             # 下ごしらえの分は読んだ時間に混ぜない(1 回目だけ何十秒もかかるため)。
             prepared = time.monotonic()
             region = self.region

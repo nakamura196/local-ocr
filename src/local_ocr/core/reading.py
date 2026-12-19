@@ -5,10 +5,11 @@
 - **範囲(`Region`)を切り出して読み、枠を元の画像の座標に戻す。** どのエンジンでも同じ。
   細長い範囲(縦 6:横 1 など)は、紙の色の余白を足してから渡す。PaddleOCR-VL は細長い画像で
   縦の座標が縮み、狭く切ると左の列に位置が付かなくなる(2026-09-26 に音釋の切り出しで実測)
-- **読み方(`mode`)。** 道具ごとに持つ(`Engine.modes`、先頭が既定)。いまは 2 つの道具だけ。
+- **読み方(`mode`)。** 道具ごとに持つ(`Engine.modes`、先頭が既定)。
   PaddleOCR-VL: "text"(文字だけ) / "lines"(行の位置も付ける = 「Spotting:」)。
   NDL の 2 つ: "layout"(版面から行を探して読む) / "line"(囲んだ範囲を 1 行として読む。
-  行を探す段を飛ばす)。どれを使うかは設定画面で道具ごとに決める(`prefs` の "modes")
+  行を探す段を飛ばす)。TongGuOCR は "text" / "lines" で、"lines" は行を探す部品を別に取得し、
+  先に行を見つけてから読む(`Engine.recognize_placed`。並べ替えも点検も要らない)。どれを使うかは設定画面で道具ごとに決める(`prefs` の "modes")
 - **位置付きの読みの後始末。** Spotting の並びは横書きの並べ方(上端が高い順)で、割注の
   左右が入れ替わる。位置で並べ替える(`order_by_position`、調査の「方法 A」)。
   さらに位置なしでも読んで行数・字数をくらべ、崩れ(途中でやめる・同じ字の繰り返し)を
@@ -24,7 +25,9 @@ from itertools import pairwise
 
 from PIL import Image, ImageStat
 
-from ..engines.base import Check, Engine, Line, Result
+from ..engines.base import Check, Engine, Line, Progress, Result
+from . import fetch
+from .assets import Asset
 from .ocr import Runaway
 
 # 読み方の名前。道具が持つのはこのうちのいくつか(`Engine.modes`)。
@@ -158,6 +161,27 @@ def modes(engine: Engine) -> tuple[str, ...]:
     return tuple(getattr(engine, "modes", ()) or ())
 
 
+def mode_assets(engine: Engine, mode: str) -> list[Asset]:
+    """What this mode needs on top of `engine.assets`. Empty for most."""
+    own = getattr(engine, "mode_assets", None)
+    return list(own(mode)) if own is not None else []
+
+
+def all_assets(engine: Engine) -> list[Asset]:
+    """Everything the engine may have put on the disk, whatever the mode."""
+    return [*engine.assets, *(a for m in modes(engine) for a in mode_assets(engine, m))]
+
+
+def mode_ready(engine: Engine, mode: str) -> bool:
+    return engine.available() and all(a.fetched() for a in mode_assets(engine, mode))
+
+
+def prepare(engine: Engine, mode: str | None, on_progress: Progress) -> None:
+    """`engine.prepare`, plus whatever the mode needs."""
+    fetch.download_all(mode_assets(engine, mode_for(engine, mode)), on_progress)
+    engine.prepare(on_progress)
+
+
 def mode_for(engine: Engine, wanted: str | None) -> str:
     """使う読み方。選べない道具は ""、知らない名前は `ValueError`、無ければ既定。"""
     own = modes(engine)
@@ -199,6 +223,8 @@ def read(
 
     if mode == "lines" and spots(engine):
         result = _read_spotted(engine, target, check)
+    elif mode == "lines":
+        result = engine.recognize_placed(target)  # type: ignore[attr-defined]
     elif mode == "line":
         result = engine.recognize_line(target)  # type: ignore[attr-defined]
     else:

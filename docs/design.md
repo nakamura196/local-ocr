@@ -30,7 +30,7 @@ eyebrow: Local OCR 技術資料
 | `ndl-koten-lite` | NDL古典籍OCR Lite | 両方 | 79MB | 古典籍・くずし字（済） |
 | `ppocrv6-medium` | PP-OCRv6（活字・多言語） | 両方 | 139MB | 活字。ラテン文字の言語も。1 頁数秒（済。0.1.11 は small） |
 | `paddle-vl` | PaddleOCR-VL | 両方 | 約 1.8GB | 漢籍・多言語・版面解析 |
-| `tonggu-ocr` | TongGuOCR | 両方 | 約 1.7GB | 漢籍・写本・異体字・割注（llama-server 経由） |
+| `tonggu-ocr` | TongGuOCR | 両方 | 約 1.7GB（行の位置も付けるときは +123MB） | 漢籍・写本・異体字・割注（llama-server 経由。行の位置は ONNX の部品、`docs/notes/tonggu-lines.md`） |
 | `tibetan` | BDRC Yigdzin 1 | 両方 | 未定 | チベット語（**保留**） |
 
 ### 渡すのは「ページ」か「1 行」か

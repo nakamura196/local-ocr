@@ -57,3 +57,8 @@ filterwarnings = ["error"]
 
 [tool.ruff]
 line-length = 100
+
+# Copied from TongGuOCR. Kept close to upstream so that the two can be compared.
+[tool.ruff.lint.per-file-ignores]
+"src/local_ocr/tonggu/rulebase.py" = ["C408", "F841", "PLC0206", "SIM102", "SIM103"]
+"src/local_ocr/tonggu/seg2line.py" = ["F841"]
