@@ -21,6 +21,11 @@ Downloaded recognition models are kept, so you don't need to fetch them again.
 
 Dates are in Japan time.
 
+### 0.1.16 (20 December 2026)
+
+- TongGuOCR (historical Chinese) can now give the position of each line, including each line of double-column interlinear notes. To use it, choose "With line positions" for TongGuOCR in Settings. The part that finds the lines (about 123 MB) is downloaded once. Reading takes two to three times as long as "Text only", which remains the default.
+- On a Mac, reading could become slow while the Local OCR window was hidden behind another window, for example when using it from Utsushi in a browser. This is fixed.
+
 ### 0.1.15 (19 December 2026)
 
 - Fixed TongGuOCR (historical Chinese) results sometimes containing leftover position marks such as `<left>` and `<down>`. They are now turned into line breaks, like the other position marks.
