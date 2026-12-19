@@ -64,9 +64,9 @@ def missing() -> list[Asset]:
 # fetched by people who choose "With line positions", so it is not part of `required()`.
 
 LAYOUT_REPO = "https://huggingface.co/nakamura196/tonggu-ocr-layout-onnx"
-# The commit to fetch. **None until the files are published.** While it is None the mode is
-# offered only where the files are already in place (see `layout_offered`).
-LAYOUT_REV: str | None = None
+# The commit to fetch. If it were None the mode would be offered only where the files are
+# already in place (see `layout_offered`).
+LAYOUT_REV: str | None = "8c457b76f57d21f4edffb97c1a185be8f43f0b67"
 
 
 def layout_dir() -> Path:

@@ -192,9 +192,9 @@ def _roi_features(
 ) -> np.ndarray:
     """Pool every region from all four maps and average.
 
-    The usual way picks one map by the size of the region. The original code means to do
-    that too, but overwrites its own variable and ends up averaging. The weights were
-    trained that way, so this has to average as well.
+    The usual way picks one map by the size of the region, and the names and docstrings of
+    the original still describe that. What its code does is sum all four maps and divide by
+    four. This has to do the same: picking one map moves the boxes.
     """
     result = np.zeros((len(rois), 256, out, out), np.float32)
     for level, (flat, fh, fw) in enumerate(maps):

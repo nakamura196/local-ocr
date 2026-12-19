@@ -48,3 +48,15 @@ machine was busy with other work, so the ratio says more than the seconds.
 proofread text came from another OCR engine, so agreement there favours that engine's way of
 drawing boxes. On a page of sound glosses with 210 lines, 19 got no box. The step that
 flattens curved paper is not ported. Windows is not tested.
+
+## 2026-12-19, later: correction and publication
+
+**Correction.** The entry above says that the original "overwrites its own loop variable" and
+that the weights "were trained with the averaging". Neither was established. The code adds up
+the maps with `+=`, divides by their number and keeps the former assignment as a comment, so
+the averaging looks intended; the names and docstrings still describe picking one map. How the
+model was trained was not checked. What was measured stands: picking one map gives a median IoU
+of 0.897 against the original, averaging gives 1.0.
+
+**Published.** The three ONNX files are at `nakamura196/tonggu-ocr-layout-onnx` on Hugging Face
+and `LAYOUT_REV` is set, so the mode is now offered to everyone.
