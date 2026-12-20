@@ -1,0 +1,89 @@
+# Temporary check, not for main: does "With line positions" of TongGuOCR work on Windows?
+# `packaged` runs the very MSIX of 0.1.16 (built by run 50552616569).
+# `detector` runs only the line detector from source, to tell the two causes apart.
+name: Check TongGuOCR lines on Windows
+
+on:
+  push:
+    branches: [check/windows-tonggu]
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  PYTHONUTF8: "1"
+  PAGE: https://img.toyobunko-lab.jp/iiif/kaken/21H04345/u-renja/117_10/117_10_0002.tif/full/1600,/0/default.jpg
+  LAYOUT: https://huggingface.co/nakamura196/tonggu-ocr-layout-onnx/resolve/8c457b76f57d21f4edffb97c1a185be8f43f0b67
+  GGUF: https://huggingface.co/nakamura196/tonggu-ocr-gguf/resolve/ad4d1be93245ab59d7d1a91612b8fb5ca0dbaeee
+
+jobs:
+  packaged:
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Fetch the MSIX, the models and the page
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data/tonggu/layout msix
+          get() { curl -fsSL --retry 3 -o "$1" "$2"; }
+          pids=()
+          gh run download 50552616569 -n local-ocr-windows-msix-unsigned -D msix & pids+=($!)
+          for f in TongGuOCR-Q8_0.gguf TongGuOCR-mmproj-f16.gguf Jigmo2.ttf; do get "data/tonggu/$f" "$GGUF/$f" & pids+=($!); done
+          for f in features box mask; do get "data/tonggu/layout/$f.onnx" "$LAYOUT/$f.onnx" & pids+=($!); done
+          get page.jpg "$PAGE" & pids+=($!)
+          for p in "${pids[@]}"; do wait "$p"; done
+          echo '{"share": true, "port": 8095}' > data/settings.json
+          sha256sum msix/LocalOCR.msix; ls -l data/tonggu data/tonggu/layout page.jpg
+      - name: Unpack the MSIX and read the page with the app
+        shell: pwsh
+        run: |
+          $makeappx = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter makeappx.exe |
+            Where-Object { $_.FullName -match "x64" } | Sort-Object FullName -Descending | Select-Object -First 1
+          & $makeappx.FullName unpack /p msix\LocalOCR.msix /d app /o | Select-Object -Last 2
+          if ($LASTEXITCODE -ne 0) { throw "unpack failed" }
+          $env:LOCAL_OCR_DATA_DIR = Join-Path $PWD "data"
+          $exe = @(Get-ChildItem app -Filter *.exe -File)[0].FullName
+          $p = Start-Process $exe -PassThru -RedirectStandardOutput out.log -RedirectStandardError err.log
+          python -I .github/check_tonggu.py page.jpg
+          $rc = $LASTEXITCODE
+          Write-Host "app exited: $($p.HasExited)"
+          Get-Content out.log, err.log -Tail 40 -ErrorAction SilentlyContinue
+          exit $rc
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        if: always()
+        with:
+          name: packaged-result
+          path: |
+            result.json
+            out.log
+            err.log
+          retention-days: 7
+
+  detector:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          enable-cache: true
+      - name: Detect lines from source
+        shell: bash
+        run: |
+          mkdir -p layout
+          pids=()
+          uv sync --locked & pids+=($!)
+          for f in features box mask; do curl -fsSL --retry 3 -o "layout/$f.onnx" "$LAYOUT/$f.onnx" & pids+=($!); done
+          curl -fsSL --retry 3 -o page.jpg "$PAGE" & pids+=($!)
+          for p in "${pids[@]}"; do wait "$p"; done
+          uv run python .github/detect_tonggu.py layout page.jpg detector.json
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        if: always()
+        with:
+          name: detector-result
+          path: detector.json
+          retention-days: 7
