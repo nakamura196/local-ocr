@@ -83,3 +83,10 @@ So a page takes about 1.4 times as long.
 pages, but only 10 to 18 % faster. Passing `-NSAppSleepDisabled YES` to the app: it does not open its endpoint then.
 
 **Not checked.** Windows, which has its own way of slowing down background programs. The settings screen by hand.
+
+## 2026-12-20: correction of the IoU for picking one map
+
+**Correction.** The median IoU of 0.897 given twice above, for picking one feature map by the size of a region, could not
+be reproduced, and its log was not kept. Measured again on 2026-12-19, with one map picked for both the boxes and the
+masks: median 0.893, and 588 of 1,325 lines at 0.9 or more. Use these figures. The conclusion is the same: averaging the
+four maps, as the original does, gives a median of 1.0 and 1,323 of 1,325 lines.
