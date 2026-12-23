@@ -30,4 +30,8 @@ jobs:
       # こちらが何も触っていないのに CI が赤くなる。上げるのは手で。
       - run: uv run --with ruff==0.16.8 ruff check .
       # 自分自身 (editable で入る local-ocr) は PyPI に無いので飛ばす。
-      - run: uv run --with pip-audit pip-audit --skip-editable
+      # CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9, medium) だけを一時的に外す。
+      # Pillow の ImageMath の整数の割り算の不具合で、Local OCR は ImageMath を使っていない。
+      # 2026-12-22 時点で修正版が無い (13.0.0 以下すべてが対象)。
+      # 修正版が出たら Pillow を上げ、ci.yml と audit.yml の両方からこの除外を消す。
+      - run: uv run --with pip-audit pip-audit --skip-editable --ignore-vuln CVE-2026-137940
