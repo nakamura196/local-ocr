@@ -122,6 +122,10 @@ class Runtime:
                 "--port", str(self.port),
                 "-c", "8192",
                 "-ngl", "99",
+                # Keep no copies of past prompts. By default llama-server saves each one, image
+                # included, in up to 8 GB of memory. Every page is a new image, so they are
+                # never used again (docs/notes/tonggu-lines.md, 2026-12-22).
+                "--cache-ram", "0",
                 # **省いてはいけない。** 既定は `*` で、その機械で開いている
                 # どの頁からでも投げられる状態になる。ほかの道具は窓口
                 # (core/gateway.py) を通して使うので、ここは誰も通さない。
