@@ -87,6 +87,13 @@ def test_a_port_held_by_another_app_is_skipped(spawned):
     assert prefs.get("port_test") is None
 
 
+def test_the_server_keeps_no_past_prompts(spawned):
+    # Left at its default, it grew by about 0.5 GB with every page of a book.
+    _runtime(_free()).start()
+    cmd = spawned[0]
+    assert cmd[cmd.index("--cache-ram") + 1] == "0"
+
+
 def test_the_last_error_lines_are_kept_for_the_screen():
     rt = _runtime(_free())
     rt.log.extend([
