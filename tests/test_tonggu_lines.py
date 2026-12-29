@@ -11,7 +11,7 @@ from PIL import Image
 from local_ocr.core import fetch, reading, tonggu_assets
 from local_ocr.engines.base import Result
 from local_ocr.engines.tonggu import TongGuEngine
-from local_ocr.tonggu import align, crop
+from local_ocr.tonggu import align, crop, detect
 from local_ocr.tonggu.pipeline import read_page
 
 
@@ -182,3 +182,117 @@ def test_a_page_without_lines_is_read_as_it_is(monkeypatch):
     engine = _ready_engine(monkeypatch, [], [])
     monkeypatch.setattr(engine, "recognize", lambda _img: Result(text="甲"))
     assert reading.read(engine, Image.new("RGB", (80, 60)), mode="lines").text == "甲"
+
+
+# --- padding narrow / small crops before layout detection (issue #20) ---
+
+
+def test_full_pages_are_not_padded():
+    for shape in ((1800, 1200, 3), (1600, 2400, 3), (1000, 1000, 3)):
+        page = np.full(shape, 240, dtype=np.uint8)
+        work, pad_x, pad_y = detect.pad_for_detection(page)
+        assert work is page
+        assert (pad_x, pad_y) == (0, 0)
+
+
+def test_narrow_interlinear_crop_is_padded_with_paper_colour():
+    paper = np.array([235, 225, 205], dtype=np.uint8)
+    rgb = np.broadcast_to(paper, (600, 100, 3)).copy()
+    # Ink strokes in the middle should not pull the border median away from paper colour.
+    rgb[100:500, 30:70] = 20
+
+    work, pad_x, pad_y = detect.pad_for_detection(rgb)
+    assert work.shape == (1600, 800, 3)
+    assert (pad_x, pad_y) == (350, 500)
+    assert np.array_equal(work[0, 0], paper)
+    assert np.array_equal(work[pad_y : pad_y + 600, pad_x : pad_x + 100], rgb)
+
+
+def test_tall_narrow_and_small_crops_are_padded_to_safe_scale():
+    tall_narrow = np.full((2000, 120, 3), 250, dtype=np.uint8)
+    work, pad_x, pad_y = detect.pad_for_detection(tall_narrow)
+    assert work.shape == (2000, 1000, 3)
+    assert (pad_x, pad_y) == (440, 0)
+
+    small_square = np.full((400, 350, 3), 250, dtype=np.uint8)
+    work, pad_x, pad_y = detect.pad_for_detection(small_square)
+    assert work.shape == (1600, 800, 3)
+    assert (pad_x, pad_y) == (225, 600)
+
+    wide_narrow = np.full((100, 600, 3), 250, dtype=np.uint8)
+    work, pad_x, pad_y = detect.pad_for_detection(wide_narrow)
+    assert work.shape == (800, 1600, 3)
+    assert (pad_x, pad_y) == (500, 350)
+
+
+def test_unpad_outlines_shifts_clips_and_drops_margin_only_boxes():
+    pad_x, pad_y = 350, 500
+    w, h = 100, 600
+    outlines = [
+        # Fully inside the original crop.
+        [360, 520, 390, 520, 390, 1080, 360, 1080],
+        # Extends slightly into the padding margin on all sides.
+        [340, 490, 460, 490, 460, 1110, 340, 1110],
+        # Entirely outside the original crop (false positive in the margin).
+        [50, 100, 90, 100, 90, 200, 50, 200],
+    ]
+    restored = detect.unpad_outlines(outlines, pad_x, pad_y, w, h)
+    assert restored == [
+        [10, 20, 40, 20, 40, 580, 10, 580],
+        [0, 0, 100, 0, 100, 600, 0, 600],
+    ]
+
+
+def test_layout_detector_pads_narrow_crop_and_restores_ordered_coordinates(monkeypatch):
+    detector = object.__new__(detect.LayoutDetector)
+    seen_shapes: list[tuple[int, ...]] = []
+
+    class _FakeFeatures:
+        def run(self, _outputs, feed):
+            seen_shapes.append(feed["image"].shape)
+            dummy_map = np.zeros((1, 256, 2, 2), dtype=np.float32)
+            dummy_score = np.zeros((1, 1, 2, 2), dtype=np.float32)
+            return [dummy_map] * 4 + [dummy_score] * 10
+
+    detector._features = _FakeFeatures()
+    monkeypatch.setattr(detector, "_propose", lambda *_a: np.ones((2, 5), dtype=np.float32))
+    monkeypatch.setattr(detector, "_classify", lambda *_a: np.ones((2, 5), dtype=np.float32))
+
+    # Two interlinear columns inside a 100x600 crop (padded at pad_x=350, pad_y=500):
+    # left column at x=[10, 45], right column at x=[55, 100] (touching right/bottom edge).
+    padded_outlines = [
+        [360, 510, 395, 510, 395, 1090, 360, 1090],
+        [405, 510, 455, 510, 455, 1105, 405, 1105],
+    ]
+    monkeypatch.setattr(detector, "_outline", lambda *_a: padded_outlines)
+
+    crop_img = np.full((600, 100, 3), 240, dtype=np.uint8)
+    result = detector(crop_img)
+
+    assert seen_shapes == [(1, 3, 1600, 800)]
+    assert len(result) == 2
+    # Reading order is right-to-left: right column first, clipped to [0..100] x [0..600].
+    xs0, ys0 = result[0][0::2], result[0][1::2]
+    xs1, ys1 = result[1][0::2], result[1][1::2]
+    assert (min(xs0), max(xs0), min(ys0), max(ys0)) == (55.0, 100.0, 10.0, 600.0)
+    assert (min(xs1), max(xs1), min(ys1), max(ys1)) == (10.0, 45.0, 10.0, 590.0)
+
+
+def test_layout_detector_leaves_full_page_dimensions_unchanged(monkeypatch):
+    detector = object.__new__(detect.LayoutDetector)
+    seen_shapes: list[tuple[int, ...]] = []
+
+    class _FakeFeatures:
+        def run(self, _outputs, feed):
+            seen_shapes.append(feed["image"].shape)
+            dummy_map = np.zeros((1, 256, 2, 2), dtype=np.float32)
+            dummy_score = np.zeros((1, 1, 2, 2), dtype=np.float32)
+            return [dummy_map] * 4 + [dummy_score] * 10
+
+    detector._features = _FakeFeatures()
+    monkeypatch.setattr(detector, "_propose", lambda *_a: np.zeros((0, 5), dtype=np.float32))
+
+    # 1800x1200 full page -> k = 1600/1800 -> nw=1067, nh=1600 -> ceil to 32 = (1600, 1088).
+    full_page = np.full((1800, 1200, 3), 240, dtype=np.uint8)
+    assert detector(full_page) == []
+    assert seen_shapes == [(1, 3, 1600, 1088)]
