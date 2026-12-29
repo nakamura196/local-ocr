@@ -23,6 +23,13 @@ from .seg2line import Seg2Line
 
 FILES = ("features", "box", "mask")
 SIDE = 1600
+# Narrow or small crops (e.g. a single interlinear note column) get stretched far past
+# page scale when resized directly to SIDE, causing the detector to miss every line.
+# Pad them onto a paper-coloured canvas before detection, leaving full pages untouched.
+MIN_SIDE = 1000
+MIN_ASPECT = 0.45
+PAD_ASPECT = 0.5
+PAD_EDGE = 16
 MEAN = np.array([123.675, 116.28, 103.53], np.float32)
 STD = np.array([58.395, 57.12, 57.375], np.float32)
 RATIOS = np.array([0.03125, 0.0625, 0.0125, 0.25, 0.5, 1, 2, 4, 8, 16, 32], np.float32)
@@ -233,6 +240,68 @@ def _paste_weights(lo: float, hi: float, start: int, stop: int, n: int) -> np.nd
     return weights
 
 
+def _paper_colour(rgb: np.ndarray) -> np.ndarray:
+    """Median RGB along the image borders, so padding blends into the page."""
+    h, w = rgb.shape[:2]
+    e = min(PAD_EDGE, h, w)
+    border = np.concatenate(
+        [
+            rgb[:e, :].reshape(-1, 3),
+            rgb[h - e :, :].reshape(-1, 3),
+            rgb[:, :e].reshape(-1, 3),
+            rgb[:, w - e :].reshape(-1, 3),
+        ],
+        axis=0,
+    )
+    return np.round(np.median(border, axis=0)).astype(np.uint8)
+
+
+def pad_for_detection(rgb: np.ndarray) -> tuple[np.ndarray, int, int]:
+    """Pad narrow or small crops with paper-coloured margins before layout detection.
+
+    Full-page images (long side >= MIN_SIDE and short/long >= MIN_ASPECT) are returned
+    unchanged with zero padding so normal page detection is unaffected.
+    """
+    h, w = rgb.shape[:2]
+    if h == 0 or w == 0:
+        return rgb, 0, 0
+    long_side, short_side = max(h, w), min(h, w)
+    if long_side >= MIN_SIDE and short_side >= MIN_ASPECT * long_side:
+        return rgb, 0, 0
+
+    target_long = max(long_side, SIDE)
+    target_short = max(short_side, round(target_long * PAD_ASPECT))
+    target_h, target_w = (target_long, target_short) if h >= w else (target_short, target_long)
+    pad_x = (target_w - w) // 2
+    pad_y = (target_h - h) // 2
+    canvas = np.full((target_h, target_w, 3), _paper_colour(rgb), dtype=np.uint8)
+    canvas[pad_y : pad_y + h, pad_x : pad_x + w] = rgb
+    return canvas, pad_x, pad_y
+
+
+def unpad_outlines(
+    outlines: list[list[int]],
+    pad_x: int,
+    pad_y: int,
+    width: int,
+    height: int,
+) -> list[list[int]]:
+    """Shift outlines from padded-canvas coordinates back to the original crop and clip."""
+    if not pad_x and not pad_y:
+        return outlines
+    restored: list[list[int]] = []
+    for outline in outlines:
+        xs = [min(max(x - pad_x, 0), width) for x in outline[0::2]]
+        ys = [min(max(y - pad_y, 0), height) for y in outline[1::2]]
+        if not xs or max(xs) <= min(xs) or max(ys) <= min(ys):
+            continue
+        pts: list[int] = []
+        for x, y in zip(xs, ys, strict=True):
+            pts.extend((x, y))
+        restored.append(pts)
+    return restored
+
+
 class LayoutDetector:
     """Callable: RGB page as a uint8 array to a list of outlines [x0, y0, x1, y1, ...]."""
 
@@ -245,10 +314,12 @@ class LayoutDetector:
         self._seg2line = Seg2Line()
 
     def __call__(self, rgb: np.ndarray) -> list[list[float]]:
-        height, width = rgb.shape[:2]
+        orig_h, orig_w = rgb.shape[:2]
+        work, pad_x, pad_y = pad_for_detection(rgb)
+        height, width = work.shape[:2]
         k = SIDE / max(height, width)
         nw, nh = int(width * k + 0.5), int(height * k + 0.5)
-        resized = cv2.resize(rgb, (nw, nh), interpolation=cv2.INTER_LINEAR)
+        resized = cv2.resize(work, (nw, nh), interpolation=cv2.INTER_LINEAR)
         x = np.zeros((1, 3, -(-nh // 32) * 32, -(-nw // 32) * 32), np.float32)
         x[0, :, :nh, :nw] = ((resized.astype(np.float32) - MEAN) / STD).transpose(2, 0, 1)
         out = self._features.run(None, {"image": x})
@@ -263,12 +334,14 @@ class LayoutDetector:
         if not len(boxes):
             return []
         outlines = self._outline(maps, boxes, to_input, (height, width))
+        if pad_x or pad_y:
+            outlines = unpad_outlines(outlines, pad_x, pad_y, orig_w, orig_h)
         if not outlines:
             return []
         # The original handles lines in strides of 16 and the ordering depends on it.
         n = math.ceil(len(outlines) / 16)
         outlines = [o for i in range(n) for o in outlines[i::n]]
-        ordered = get_order(outlines, [""] * len(outlines), (height, width))
+        ordered = get_order(outlines, [""] * len(outlines), (orig_h, orig_w))
         return [[float(v) for v in line[:-1]] for line in ordered]
 
     def _propose(self, scores: list[np.ndarray], offsets: list[np.ndarray]) -> np.ndarray:
